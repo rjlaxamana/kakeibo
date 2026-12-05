@@ -85,6 +85,14 @@ const TOOLTIP_STYLE = {
   color: '#e4e4ea',
 };
 
+const formatTooltipValue = (value: number | string | readonly (number | string)[] | undefined) => {
+  const raw = Array.isArray(value) ? value[0] : value;
+  const num = Number(raw);
+  return Number.isFinite(num) ? formatMoney(num) : String(raw ?? '');
+};
+
+const formatAxisTick = (value: number) => value.toLocaleString('en-US');
+
 interface AnalysisTabProps {
   settings: AppSettings;
 }
@@ -291,11 +299,12 @@ export function AnalysisTab({ settings }: AnalysisTabProps) {
                         />
                         <YAxis
                           tick={{ fill: '#72728a', fontSize: 10 }}
+                          tickFormatter={formatAxisTick}
                           axisLine={false}
                           tickLine={false}
-                          width={44}
+                          width={54}
                         />
-                        <Tooltip contentStyle={TOOLTIP_STYLE} />
+                        <Tooltip contentStyle={TOOLTIP_STYLE} formatter={formatTooltipValue} />
                         <Bar dataKey="income" name="Income" fill="#7ec8a0" radius={[4, 4, 0, 0]} />
                         <Bar
                           dataKey="expense"
@@ -327,12 +336,13 @@ export function AnalysisTab({ settings }: AnalysisTabProps) {
                         />
                         <YAxis
                           tick={{ fill: '#72728a', fontSize: 10 }}
+                          tickFormatter={formatAxisTick}
                           axisLine={false}
                           tickLine={false}
-                          width={44}
+                          width={54}
                         />
                         <ReferenceLine y={0} stroke="#38383f" />
-                        <Tooltip contentStyle={TOOLTIP_STYLE} />
+                        <Tooltip contentStyle={TOOLTIP_STYLE} formatter={formatTooltipValue} />
                         <Bar dataKey="net" name="Net" radius={[4, 4, 0, 0]}>
                           {monthlySeries.map((entry) => (
                             <Cell key={entry.ym} fill={entry.net >= 0 ? '#7ec8a0' : '#e07878'} />
@@ -359,7 +369,7 @@ export function AnalysisTab({ settings }: AnalysisTabProps) {
                   <div className="achart-box">
                     <ResponsiveContainer width="100%" height={210}>
                       <PieChart>
-                        <Tooltip contentStyle={TOOLTIP_STYLE} />
+                        <Tooltip contentStyle={TOOLTIP_STYLE} formatter={formatTooltipValue} />
                         <Pie
                           data={allTimeBreakdown}
                           dataKey="total"
@@ -392,7 +402,7 @@ export function AnalysisTab({ settings }: AnalysisTabProps) {
                   <div className="achart-box">
                     <ResponsiveContainer width="100%" height={210}>
                       <PieChart>
-                        <Tooltip contentStyle={TOOLTIP_STYLE} />
+                        <Tooltip contentStyle={TOOLTIP_STYLE} formatter={formatTooltipValue} />
                         <Pie
                           data={monthSummary.breakdown}
                           dataKey="total"
@@ -476,11 +486,12 @@ export function AnalysisTab({ settings }: AnalysisTabProps) {
                       />
                       <YAxis
                         tick={{ fill: '#72728a', fontSize: 10 }}
+                        tickFormatter={formatAxisTick}
                         axisLine={false}
                         tickLine={false}
-                        width={44}
+                        width={54}
                       />
-                      <Tooltip contentStyle={TOOLTIP_STYLE} />
+                      <Tooltip contentStyle={TOOLTIP_STYLE} formatter={formatTooltipValue} />
                       <Bar
                         dataKey="selected"
                         name={selectedCatObj?.name ?? 'Selected'}
