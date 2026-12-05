@@ -85,6 +85,34 @@ const TOOLTIP_STYLE = {
   color: '#e4e4ea',
 };
 
+const TOOLTIP_ITEM_STYLE = {
+  color: '#e4e4ea',
+};
+
+function NetCashFlowTooltip({
+  active,
+  payload,
+  label,
+}: {
+  active?: boolean;
+  payload?: ReadonlyArray<{ value?: number }>;
+  label?: string | number;
+}) {
+  if (!active || !payload || payload.length === 0) return null;
+  const val = Number(payload[0]?.value ?? 0);
+  if (!Number.isFinite(val)) return null;
+  const isPos = val >= 0;
+  return (
+    <div style={{ ...TOOLTIP_STYLE, padding: '8px 10px', whiteSpace: 'nowrap' }}>
+      <div style={{ marginBottom: 4, fontWeight: 600 }}>{label}</div>
+      <div style={{ color: isPos ? '#7ec8a0' : '#e07878', fontWeight: 700 }}>
+        Net : {isPos ? '+' : ''}
+        {formatMoney(val)}
+      </div>
+    </div>
+  );
+}
+
 const formatTooltipValue = (value: number | string | readonly (number | string)[] | undefined) => {
   const raw = Array.isArray(value) ? value[0] : value;
   const num = Number(raw);
@@ -342,7 +370,7 @@ export function AnalysisTab({ settings }: AnalysisTabProps) {
                           width={54}
                         />
                         <ReferenceLine y={0} stroke="#38383f" />
-                        <Tooltip contentStyle={TOOLTIP_STYLE} formatter={formatTooltipValue} />
+                        <Tooltip content={<NetCashFlowTooltip />} />
                         <Bar dataKey="net" name="Net" radius={[4, 4, 0, 0]}>
                           {monthlySeries.map((entry) => (
                             <Cell key={entry.ym} fill={entry.net >= 0 ? '#7ec8a0' : '#e07878'} />
@@ -369,7 +397,11 @@ export function AnalysisTab({ settings }: AnalysisTabProps) {
                   <div className="achart-box">
                     <ResponsiveContainer width="100%" height={210}>
                       <PieChart>
-                        <Tooltip contentStyle={TOOLTIP_STYLE} formatter={formatTooltipValue} />
+                        <Tooltip
+                          contentStyle={TOOLTIP_STYLE}
+                          itemStyle={TOOLTIP_ITEM_STYLE}
+                          formatter={formatTooltipValue}
+                        />
                         <Pie
                           data={allTimeBreakdown}
                           dataKey="total"
@@ -402,7 +434,11 @@ export function AnalysisTab({ settings }: AnalysisTabProps) {
                   <div className="achart-box">
                     <ResponsiveContainer width="100%" height={210}>
                       <PieChart>
-                        <Tooltip contentStyle={TOOLTIP_STYLE} formatter={formatTooltipValue} />
+                        <Tooltip
+                          contentStyle={TOOLTIP_STYLE}
+                          itemStyle={TOOLTIP_ITEM_STYLE}
+                          formatter={formatTooltipValue}
+                        />
                         <Pie
                           data={monthSummary.breakdown}
                           dataKey="total"
@@ -491,7 +527,11 @@ export function AnalysisTab({ settings }: AnalysisTabProps) {
                         tickLine={false}
                         width={54}
                       />
-                      <Tooltip contentStyle={TOOLTIP_STYLE} formatter={formatTooltipValue} />
+                      <Tooltip
+                        contentStyle={TOOLTIP_STYLE}
+                        itemStyle={TOOLTIP_ITEM_STYLE}
+                        formatter={formatTooltipValue}
+                      />
                       <Bar
                         dataKey="selected"
                         name={selectedCatObj?.name ?? 'Selected'}
