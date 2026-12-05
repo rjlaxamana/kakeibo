@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
+import { BottomSheet } from '@/components/BottomSheet';
 import { db } from '@/db/database';
 import {
   applyCsvImport,
@@ -97,131 +98,115 @@ export function DataSection() {
       </button>
 
       {csvOpen && (
-        <div
-          className="overlay"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setCsvOpen(false);
-          }}
-        >
-          <div className="sheet">
-            <div className="shh" />
-            <div className="sht">Import CSV</div>
+        <BottomSheet onClose={() => setCsvOpen(false)}>
+          <div className="sht">Import CSV</div>
 
-            <div className="av-tog" style={{ margin: '0 0 12px' }}>
-              <button
-                type="button"
-                className={`av-btn${csvFormat === 'standard' ? ' on' : ''}`}
-                onClick={() => handleFormatChange('standard')}
-              >
-                Standard
-              </button>
-              <button
-                type="button"
-                className={`av-btn${csvFormat === 'notion' ? ' on' : ''}`}
-                onClick={() => handleFormatChange('notion')}
-              >
-                Notion
-              </button>
-            </div>
-
-            <div className="fmt-box">
-              <div className="fmt-row">
-                <span className="fmt-k">Required</span>
-                <span className="fmt-v">{spec.requiredHeaders.join(', ')}</span>
-              </div>
-              <div className="fmt-row">
-                <span className="fmt-k">Optional</span>
-                <span className="fmt-v">{spec.optionalHeaders.join(', ')}</span>
-              </div>
-              {spec.ignoredHeaders && (
-                <div className="fmt-row">
-                  <span className="fmt-k">Ignored</span>
-                  <span className="fmt-v">{spec.ignoredHeaders.join(', ')}</span>
-                </div>
-              )}
-              <div className="fmt-ex">{spec.exampleRow}</div>
-            </div>
-
-            <div className="shf">
-              <label htmlFor="csv-file">File</label>
-              <input
-                id="csv-file"
-                type="file"
-                accept=".csv,.tsv,text/csv,text/tab-separated-values"
-                onChange={handleCsvFileSelect}
-              />
-            </div>
-
-            <div className="av-tog" style={{ margin: '0 0 12px' }}>
-              <button
-                type="button"
-                className={`av-btn${csvMode === 'merge' ? ' on' : ''}`}
-                onClick={() => setCsvMode('merge')}
-              >
-                Merge
-              </button>
-              <button
-                type="button"
-                className={`av-btn${csvMode === 'replace' ? ' on' : ''}`}
-                onClick={() => setCsvMode('replace')}
-              >
-                Replace
-              </button>
-            </div>
-
-            {csvPreview && (
-              <div style={{ marginBottom: 12 }}>
-                <div className="set-sub">
-                  {csvPreview.transactions.length} rows · {csvPreview.newCategories.length} new
-                  categories
-                </div>
-                {csvPreview.errors.length > 0 && (
-                  <div className="del-warn" style={{ marginTop: 8, marginBottom: 0 }}>
-                    {csvPreview.errors.slice(0, 3).join(' ')}
-                  </div>
-                )}
-              </div>
-            )}
-
+          <div className="av-tog" style={{ margin: '0 0 12px' }}>
             <button
               type="button"
-              className="shbtn"
-              disabled={!csvPreview || csvPreview.transactions.length === 0}
-              onClick={handleApplyCsv}
+              className={`av-btn${csvFormat === 'standard' ? ' on' : ''}`}
+              onClick={() => handleFormatChange('standard')}
             >
-              Import
+              Standard
+            </button>
+            <button
+              type="button"
+              className={`av-btn${csvFormat === 'notion' ? ' on' : ''}`}
+              onClick={() => handleFormatChange('notion')}
+            >
+              Notion
             </button>
           </div>
-        </div>
+
+          <div className="fmt-box">
+            <div className="fmt-row">
+              <span className="fmt-k">Required</span>
+              <span className="fmt-v">{spec.requiredHeaders.join(', ')}</span>
+            </div>
+            <div className="fmt-row">
+              <span className="fmt-k">Optional</span>
+              <span className="fmt-v">{spec.optionalHeaders.join(', ')}</span>
+            </div>
+            {spec.ignoredHeaders && (
+              <div className="fmt-row">
+                <span className="fmt-k">Ignored</span>
+                <span className="fmt-v">{spec.ignoredHeaders.join(', ')}</span>
+              </div>
+            )}
+            <div className="fmt-ex">{spec.exampleRow}</div>
+          </div>
+
+          <div className="shf">
+            <label htmlFor="csv-file">File</label>
+            <input
+              id="csv-file"
+              type="file"
+              accept=".csv,.tsv,text/csv,text/tab-separated-values"
+              onChange={handleCsvFileSelect}
+            />
+          </div>
+
+          <div className="av-tog" style={{ margin: '0 0 12px' }}>
+            <button
+              type="button"
+              className={`av-btn${csvMode === 'merge' ? ' on' : ''}`}
+              onClick={() => setCsvMode('merge')}
+            >
+              Merge
+            </button>
+            <button
+              type="button"
+              className={`av-btn${csvMode === 'replace' ? ' on' : ''}`}
+              onClick={() => setCsvMode('replace')}
+            >
+              Replace
+            </button>
+          </div>
+
+          {csvPreview && (
+            <div style={{ marginBottom: 12 }}>
+              <div className="set-sub">
+                {csvPreview.transactions.length} rows · {csvPreview.newCategories.length} new
+                categories
+              </div>
+              {csvPreview.errors.length > 0 && (
+                <div className="del-warn" style={{ marginTop: 8, marginBottom: 0 }}>
+                  {csvPreview.errors.slice(0, 3).join(' ')}
+                </div>
+              )}
+            </div>
+          )}
+
+          <button
+            type="button"
+            className="shbtn"
+            disabled={!csvPreview || csvPreview.transactions.length === 0}
+            onClick={handleApplyCsv}
+          >
+            Import
+          </button>
+        </BottomSheet>
       )}
 
       {clearOpen && (
-        <div
-          className="overlay"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setClearOpen(false);
-          }}
-        >
-          <div className="sheet">
-            <div className="shh" />
-            <div className="sht">Clear {transactions.length} Entries?</div>
-            <button
-              type="button"
-              className="shdan"
-              onClick={async () => {
-                await db.transactions.clear();
-                await db.dailyAnalysis.clear();
-                showToast('Cleared');
-                setClearOpen(false);
-              }}
-            >
-              Delete All
-            </button>
-            <button type="button" className="shgho" onClick={() => setClearOpen(false)}>
-              Cancel
-            </button>
-          </div>
-        </div>
+        <BottomSheet onClose={() => setClearOpen(false)}>
+          <div className="sht">Clear {transactions.length} Entries?</div>
+          <button
+            type="button"
+            className="shdan"
+            onClick={async () => {
+              await db.transactions.clear();
+              await db.dailyAnalysis.clear();
+              showToast('Cleared');
+              setClearOpen(false);
+            }}
+          >
+            Delete All
+          </button>
+          <button type="button" className="shgho" onClick={() => setClearOpen(false)}>
+            Cancel
+          </button>
+        </BottomSheet>
       )}
     </div>
   );

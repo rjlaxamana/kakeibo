@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
+import { BottomSheet } from '@/components/BottomSheet';
 import { db, deleteCategoryWithData, updateCategory } from '@/db/database';
 import { CATEGORY_COLOR_PALETTE } from '@/db/seed';
 import type { CategoryRecord, TransactionType } from '@/db/types';
@@ -184,87 +185,71 @@ export function CategoriesSection() {
       })}
 
       {editSheetOpen && (
-        <div
-          className="overlay"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setEditSheetOpen(false);
-          }}
-        >
-          <div className="sheet">
-            <div className="shh" />
-            <div className="sht">{editingCat ? 'Edit Category' : 'New Category'}</div>
+        <BottomSheet onClose={() => setEditSheetOpen(false)}>
+          <div className="sht">{editingCat ? 'Edit Category' : 'New Category'}</div>
 
-            <div className="shrow">
-              <div className="shf">
-                <label htmlFor="cat-ico">Icon (1 emoji)</label>
-                <input
-                  id="cat-ico"
-                  value={icon}
-                  onChange={(e) => handleIconChange(e.target.value)}
-                  placeholder="🍜"
-                  style={{ textAlign: 'center', fontSize: 20 }}
-                />
-              </div>
-              <div className="shf">
-                <label htmlFor="cat-name">Name</label>
-                <input
-                  id="cat-name"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="Groceries"
-                />
-              </div>
-            </div>
-
+          <div className="shrow">
             <div className="shf">
-              <label>Color</label>
-              <div className="swatch-row">
-                {CATEGORY_COLOR_PALETTE.map((c) => (
-                  <button
-                    key={c}
-                    type="button"
-                    className={`swatch${color === c ? ' on' : ''}`}
-                    style={{ background: c }}
-                    onClick={() => setColor(c)}
-                    aria-label={c}
-                  />
-                ))}
-              </div>
+              <label htmlFor="cat-ico">Icon (1 emoji)</label>
+              <input
+                id="cat-ico"
+                value={icon}
+                onChange={(e) => handleIconChange(e.target.value)}
+                placeholder="🍜"
+                style={{ textAlign: 'center', fontSize: 20 }}
+              />
             </div>
-
-            <button type="button" className="shbtn" onClick={handleSave}>
-              Save
-            </button>
+            <div className="shf">
+              <label htmlFor="cat-name">Name</label>
+              <input
+                id="cat-name"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Groceries"
+              />
+            </div>
           </div>
-        </div>
+
+          <div className="shf">
+            <label>Color</label>
+            <div className="swatch-row">
+              {CATEGORY_COLOR_PALETTE.map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  className={`swatch${color === c ? ' on' : ''}`}
+                  style={{ background: c }}
+                  onClick={() => setColor(c)}
+                  aria-label={c}
+                />
+              ))}
+            </div>
+          </div>
+
+          <button type="button" className="shbtn" onClick={handleSave}>
+            Save
+          </button>
+        </BottomSheet>
       )}
 
       {deletingCat && (
-        <div
-          className="overlay"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setDeletingCat(null);
-          }}
-        >
-          <div className="sheet">
-            <div className="shh" />
-            <div className="sht">
-              Delete {deletingCat.icon} {deletingCat.name}?
-            </div>
-
-            <div className="del-warn">
-              This will permanently delete <strong>{affectedTxCount} transaction(s)</strong> and any
-              limits or fixed rules in this category.
-            </div>
-
-            <button type="button" className="shdan" onClick={handleConfirmDelete}>
-              Delete
-            </button>
-            <button type="button" className="shgho" onClick={() => setDeletingCat(null)}>
-              Cancel
-            </button>
+        <BottomSheet onClose={() => setDeletingCat(null)}>
+          <div className="sht">
+            Delete {deletingCat.icon} {deletingCat.name}?
           </div>
-        </div>
+
+          <div className="del-warn">
+            This will permanently delete <strong>{affectedTxCount} transaction(s)</strong> and any
+            limits or fixed rules in this category.
+          </div>
+
+          <button type="button" className="shdan" onClick={handleConfirmDelete}>
+            Delete
+          </button>
+          <button type="button" className="shgho" onClick={() => setDeletingCat(null)}>
+            Cancel
+          </button>
+        </BottomSheet>
       )}
     </div>
   );

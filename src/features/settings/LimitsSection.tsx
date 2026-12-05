@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
+import { BottomSheet } from '@/components/BottomSheet';
 import { db } from '@/db/database';
 import type { LimitPeriod, LimitRecord, LimitScope } from '@/db/types';
 import { DEFAULT_CURRENCY, formatMoney } from '@/lib/currencies';
@@ -162,104 +163,96 @@ export function LimitsSection() {
       ))}
 
       {sheetOpen && (
-        <div
-          className="overlay"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setSheetOpen(false);
-          }}
-        >
-          <div className="sheet">
-            <div className="shh" />
-            <div className="sht">{editing ? 'Edit Limit' : 'New Limit'}</div>
+        <BottomSheet onClose={() => setSheetOpen(false)}>
+          <div className="sht">{editing ? 'Edit Limit' : 'New Limit'}</div>
 
+          <div className="shf">
+            <label htmlFor="lim-name">Name</label>
+            <input
+              id="lim-name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Optional"
+            />
+          </div>
+
+          <div className="shrow">
             <div className="shf">
-              <label htmlFor="lim-name">Name</label>
+              <label htmlFor="lim-scope">Scope</label>
+              <select
+                id="lim-scope"
+                value={scope}
+                onChange={(e) => setScope(e.target.value as LimitScope)}
+              >
+                <option value="overall">Overall</option>
+                <option value="category">Category</option>
+              </select>
+            </div>
+            <div className="shf">
+              <label htmlFor="lim-period">Period</label>
+              <select
+                id="lim-period"
+                value={period}
+                onChange={(e) => setPeriod(e.target.value as LimitPeriod)}
+              >
+                <option value="daily">Daily</option>
+                <option value="weekly">Weekly</option>
+                <option value="monthly">Monthly</option>
+              </select>
+            </div>
+          </div>
+
+          {scope === 'category' && (
+            <div className="shf">
+              <label htmlFor="lim-cat">Category</label>
+              <select
+                id="lim-cat"
+                value={categoryId}
+                onChange={(e) => setCategoryId(e.target.value)}
+              >
+                {categories.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.icon} {c.name}
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
+          <div className="shrow">
+            <div className="shf">
+              <label htmlFor="lim-amt">Amount (¥)</label>
               <input
-                id="lim-name"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="Optional"
+                id="lim-amt"
+                type="number"
+                inputMode="decimal"
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
+                placeholder="50000"
               />
             </div>
-
-            <div className="shrow">
-              <div className="shf">
-                <label htmlFor="lim-scope">Scope</label>
-                <select
-                  id="lim-scope"
-                  value={scope}
-                  onChange={(e) => setScope(e.target.value as LimitScope)}
-                >
-                  <option value="overall">Overall</option>
-                  <option value="category">Category</option>
-                </select>
-              </div>
-              <div className="shf">
-                <label htmlFor="lim-period">Period</label>
-                <select
-                  id="lim-period"
-                  value={period}
-                  onChange={(e) => setPeriod(e.target.value as LimitPeriod)}
-                >
-                  <option value="daily">Daily</option>
-                  <option value="weekly">Weekly</option>
-                  <option value="monthly">Monthly</option>
-                </select>
-              </div>
+            <div className="shf">
+              <label htmlFor="lim-warn">Warn (%)</label>
+              <input
+                id="lim-warn"
+                type="number"
+                min={10}
+                max={100}
+                value={warnPercent}
+                onChange={(e) => setWarnPercent(e.target.value)}
+              />
             </div>
-
-            {scope === 'category' && (
-              <div className="shf">
-                <label htmlFor="lim-cat">Category</label>
-                <select
-                  id="lim-cat"
-                  value={categoryId}
-                  onChange={(e) => setCategoryId(e.target.value)}
-                >
-                  {categories.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.icon} {c.name}
-                    </option>
-                  ))}
-                </select>
-              </div>
-            )}
-
-            <div className="shrow">
-              <div className="shf">
-                <label htmlFor="lim-amt">Amount (¥)</label>
-                <input
-                  id="lim-amt"
-                  type="number"
-                  inputMode="decimal"
-                  value={amount}
-                  onChange={(e) => setAmount(e.target.value)}
-                  placeholder="50000"
-                />
-              </div>
-              <div className="shf">
-                <label htmlFor="lim-warn">Warn (%)</label>
-                <input
-                  id="lim-warn"
-                  type="number"
-                  min={10}
-                  max={100}
-                  value={warnPercent}
-                  onChange={(e) => setWarnPercent(e.target.value)}
-                />
-              </div>
-            </div>
-
-            <button type="button" className="shbtn" onClick={handleSave}>
-              Save
-            </button>
-            {editing && (
-              <button type="button" className="shdan" onClick={() => handleDelete(editing.id)}>
-                Delete
-              </button>
-            )}
           </div>
-        </div>
+
+          <button type="button" className="shbtn" onClick={handleSave}>
+            Save
+          </button>
+          {editing && (
+            <button type="button" className="shdan" onClick={() => handleDelete(editing.id)}>
+              Delete
+            </button>
+          )}
+        </BottomSheet>
       )}
     </div>
   );

@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { BottomSheet } from '@/components/BottomSheet';
 import { db } from '@/db/database';
 import type { CategoryRecord, TransactionRecord, TransactionType } from '@/db/types';
 import { DEFAULT_CURRENCY, getTodayLocalDateStr } from '@/lib/currencies';
@@ -150,152 +151,139 @@ export function EditTransactionSheet({
   };
 
   return (
-    <div
-      className="overlay"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-    >
-      <div className="sheet">
-        <div className="shh" />
-
-        {view === 'date' ? (
-          <>
-            <div className="sht">Edit Date</div>
-            <div className="cnav">
-              <button
-                type="button"
-                className="carr"
-                onClick={() => shiftMonth(-1)}
-                aria-label="Previous month"
-              >
-                ‹
-              </button>
-              <div className="cml">
-                {MONTH_FULL[calMonth]} {calYear}
-              </div>
-              <button
-                type="button"
-                className="carr"
-                onClick={() => shiftMonth(1)}
-                aria-label="Next month"
-              >
-                ›
-              </button>
-            </div>
-
-            <div className="cgrid">
-              <div className="cdow">
-                <span>Su</span>
-                <span>Mo</span>
-                <span>Tu</span>
-                <span>We</span>
-                <span>Th</span>
-                <span>Fr</span>
-                <span>Sa</span>
-              </div>
-              <div className="cdays">
-                {calendarCells.map((cell) => {
-                  const isSel = cell.key === draftDate;
-                  const isToday = cell.key === todayStr;
-                  return (
-                    <button
-                      key={cell.key}
-                      type="button"
-                      className={`cday${cell.other ? ' other' : ''}${isToday ? ' today' : ''}${isSel ? ' sel' : ''}`}
-                      onClick={() => setDraftDate(cell.key)}
-                    >
-                      {cell.day}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-
+    <BottomSheet onClose={onClose}>
+      {view === 'date' ? (
+        <>
+          <div className="sht">Edit Date</div>
+          <div className="cnav">
             <button
               type="button"
-              className="shbtn"
-              onClick={() => {
-                setDate(draftDate);
-                setView('edit');
-              }}
+              className="carr"
+              onClick={() => shiftMonth(-1)}
+              aria-label="Previous month"
             >
-              Done
+              ‹
             </button>
-            <button type="button" className="shgho" onClick={() => setView('edit')}>
-              Back
+            <div className="cml">
+              {MONTH_FULL[calMonth]} {calYear}
+            </div>
+            <button
+              type="button"
+              className="carr"
+              onClick={() => shiftMonth(1)}
+              aria-label="Next month"
+            >
+              ›
             </button>
-          </>
-        ) : (
-          <>
-            <div className="sht">Edit Transaction</div>
+          </div>
 
-            <div className="shf">
-              <label htmlFor="et-type">Type</label>
-              <select
-                id="et-type"
-                value={type}
-                onChange={(e) => handleTypeChange(e.target.value as TransactionType)}
-              >
-                <option value="expense">Expense</option>
-                <option value="income">Income</option>
-              </select>
+          <div className="cgrid">
+            <div className="cdow">
+              <span>Su</span>
+              <span>Mo</span>
+              <span>Tu</span>
+              <span>We</span>
+              <span>Th</span>
+              <span>Fr</span>
+              <span>Sa</span>
             </div>
-
-            <div className="shf">
-              <label htmlFor="et-amt">Amount (¥)</label>
-              <input
-                id="et-amt"
-                type="number"
-                inputMode="decimal"
-                value={amount}
-                onChange={(e) => setAmount(e.target.value)}
-              />
+            <div className="cdays">
+              {calendarCells.map((cell) => {
+                const isSel = cell.key === draftDate;
+                const isToday = cell.key === todayStr;
+                return (
+                  <button
+                    key={cell.key}
+                    type="button"
+                    className={`cday${cell.other ? ' other' : ''}${isToday ? ' today' : ''}${isSel ? ' sel' : ''}`}
+                    onClick={() => setDraftDate(cell.key)}
+                  >
+                    {cell.day}
+                  </button>
+                );
+              })}
             </div>
+          </div>
 
-            <div className="shf">
-              <label htmlFor="et-cat">{type === 'income' ? 'Source' : 'Category'}</label>
-              <select
-                id="et-cat"
-                value={categoryId}
-                onChange={(e) => setCategoryId(e.target.value)}
-              >
-                {filteredCategories.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.icon} {c.name}
-                  </option>
-                ))}
-              </select>
-            </div>
+          <button
+            type="button"
+            className="shbtn"
+            onClick={() => {
+              setDate(draftDate);
+              setView('edit');
+            }}
+          >
+            Done
+          </button>
+          <button type="button" className="shgho" onClick={() => setView('edit')}>
+            Back
+          </button>
+        </>
+      ) : (
+        <>
+          <div className="sht">Edit Transaction</div>
 
-            <div className="shf">
-              <label htmlFor="et-note">Note</label>
-              <input
-                id="et-note"
-                type="text"
-                value={note}
-                onChange={(e) => setNote(e.target.value)}
-                placeholder="Optional"
-              />
-            </div>
+          <div className="shf">
+            <label htmlFor="et-type">Type</label>
+            <select
+              id="et-type"
+              value={type}
+              onChange={(e) => handleTypeChange(e.target.value as TransactionType)}
+            >
+              <option value="expense">Expense</option>
+              <option value="income">Income</option>
+            </select>
+          </div>
 
-            <div className="shf">
-              <label>Date</label>
-              <button type="button" className="date-row-btn" onClick={openDateView}>
-                <span>{date}</span>
-                <span>›</span>
-              </button>
-            </div>
+          <div className="shf">
+            <label htmlFor="et-amt">Amount (¥)</label>
+            <input
+              id="et-amt"
+              type="number"
+              inputMode="decimal"
+              value={amount}
+              onChange={(e) => setAmount(e.target.value)}
+            />
+          </div>
 
-            <button type="button" className="shbtn" onClick={handleSave} disabled={saving}>
-              Save Changes
+          <div className="shf">
+            <label htmlFor="et-cat">{type === 'income' ? 'Source' : 'Category'}</label>
+            <select id="et-cat" value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
+              {filteredCategories.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.icon} {c.name}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="shf">
+            <label htmlFor="et-note">Note</label>
+            <input
+              id="et-note"
+              type="text"
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              placeholder="Optional"
+            />
+          </div>
+
+          <div className="shf">
+            <label>Date</label>
+            <button type="button" className="date-row-btn" onClick={openDateView}>
+              <span>{date}</span>
+              <span>›</span>
             </button>
-            <button type="button" className="shdan" onClick={handleDelete} disabled={saving}>
-              Delete
-            </button>
-          </>
-        )}
-      </div>
-    </div>
+          </div>
+
+          <button type="button" className="shbtn" onClick={handleSave} disabled={saving}>
+            Save Changes
+          </button>
+          <button type="button" className="shdan" onClick={handleDelete} disabled={saving}>
+            Delete
+          </button>
+        </>
+      )}
+    </BottomSheet>
   );
 }

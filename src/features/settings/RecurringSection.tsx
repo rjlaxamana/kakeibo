@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
+import { BottomSheet } from '@/components/BottomSheet';
 import { db } from '@/db/database';
 import type { RecurringFrequency, RecurringRuleRecord, TransactionType } from '@/db/types';
 import { DEFAULT_CURRENCY, formatMoney, getTodayLocalDateStr } from '@/lib/currencies';
@@ -153,147 +154,139 @@ export function RecurringSection() {
       })}
 
       {sheetOpen && (
-        <div
-          className="overlay"
-          onClick={(e) => {
-            if (e.target === e.currentTarget) setSheetOpen(false);
-          }}
-        >
-          <div className="sheet">
-            <div className="shh" />
-            <div className="sht">
-              {editing ? 'Edit Fixed Income & Expenses' : 'New Fixed Income & Expenses'}
-            </div>
+        <BottomSheet onClose={() => setSheetOpen(false)}>
+          <div className="sht">
+            {editing ? 'Edit Fixed Income & Expenses' : 'New Fixed Income & Expenses'}
+          </div>
 
+          <div className="shf">
+            <label htmlFor="rec-name">Name</label>
+            <input
+              id="rec-name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Rent, Salary…"
+            />
+          </div>
+
+          <div className="shrow">
             <div className="shf">
-              <label htmlFor="rec-name">Name</label>
+              <label htmlFor="rec-type">Type</label>
+              <select
+                id="rec-type"
+                value={type}
+                onChange={(e) => {
+                  const next = e.target.value as TransactionType;
+                  setType(next);
+                  setCategoryId(categories.find((c) => c.type === next)?.id ?? '');
+                }}
+              >
+                <option value="expense">Expense</option>
+                <option value="income">Income</option>
+              </select>
+            </div>
+            <div className="shf">
+              <label htmlFor="rec-freq">Frequency</label>
+              <select
+                id="rec-freq"
+                value={frequency}
+                onChange={(e) => setFrequency(e.target.value as RecurringFrequency)}
+              >
+                <option value="monthly">Monthly</option>
+                <option value="weekly">Weekly</option>
+                <option value="biweekly">Biweekly</option>
+                <option value="yearly">Yearly</option>
+              </select>
+            </div>
+          </div>
+
+          <div className="shrow">
+            <div className="shf">
+              <label htmlFor="rec-amt">Amount (¥)</label>
               <input
-                id="rec-name"
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="Rent, Salary…"
+                id="rec-amt"
+                type="number"
+                inputMode="decimal"
+                value={amount}
+                onChange={(e) => setAmount(e.target.value)}
               />
             </div>
-
-            <div className="shrow">
-              <div className="shf">
-                <label htmlFor="rec-type">Type</label>
-                <select
-                  id="rec-type"
-                  value={type}
-                  onChange={(e) => {
-                    const next = e.target.value as TransactionType;
-                    setType(next);
-                    setCategoryId(categories.find((c) => c.type === next)?.id ?? '');
-                  }}
-                >
-                  <option value="expense">Expense</option>
-                  <option value="income">Income</option>
-                </select>
-              </div>
-              <div className="shf">
-                <label htmlFor="rec-freq">Frequency</label>
-                <select
-                  id="rec-freq"
-                  value={frequency}
-                  onChange={(e) => setFrequency(e.target.value as RecurringFrequency)}
-                >
-                  <option value="monthly">Monthly</option>
-                  <option value="weekly">Weekly</option>
-                  <option value="biweekly">Biweekly</option>
-                  <option value="yearly">Yearly</option>
-                </select>
-              </div>
+            <div className="shf">
+              <label htmlFor="rec-cat">Category</label>
+              <select
+                id="rec-cat"
+                value={categoryId}
+                onChange={(e) => setCategoryId(e.target.value)}
+              >
+                {filteredCats.map((c) => (
+                  <option key={c.id} value={c.id}>
+                    {c.icon} {c.name}
+                  </option>
+                ))}
+              </select>
             </div>
+          </div>
 
-            <div className="shrow">
+          <div className="shrow">
+            {frequency === 'monthly' && (
               <div className="shf">
-                <label htmlFor="rec-amt">Amount (¥)</label>
+                <label htmlFor="rec-dom">Day (1–31)</label>
                 <input
-                  id="rec-amt"
+                  id="rec-dom"
                   type="number"
-                  inputMode="decimal"
-                  value={amount}
-                  onChange={(e) => setAmount(e.target.value)}
+                  min={1}
+                  max={31}
+                  value={dayOfMonth}
+                  onChange={(e) => setDayOfMonth(e.target.value)}
                 />
               </div>
+            )}
+            {(frequency === 'weekly' || frequency === 'biweekly') && (
               <div className="shf">
-                <label htmlFor="rec-cat">Category</label>
+                <label htmlFor="rec-dow">Weekday</label>
                 <select
-                  id="rec-cat"
-                  value={categoryId}
-                  onChange={(e) => setCategoryId(e.target.value)}
+                  id="rec-dow"
+                  value={dayOfWeek}
+                  onChange={(e) => setDayOfWeek(e.target.value)}
                 >
-                  {filteredCats.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.icon} {c.name}
+                  {WEEKDAYS.map((w, idx) => (
+                    <option key={w} value={String(idx)}>
+                      {w}
                     </option>
                   ))}
                 </select>
               </div>
-            </div>
-
-            <div className="shrow">
-              {frequency === 'monthly' && (
-                <div className="shf">
-                  <label htmlFor="rec-dom">Day (1–31)</label>
-                  <input
-                    id="rec-dom"
-                    type="number"
-                    min={1}
-                    max={31}
-                    value={dayOfMonth}
-                    onChange={(e) => setDayOfMonth(e.target.value)}
-                  />
-                </div>
-              )}
-              {(frequency === 'weekly' || frequency === 'biweekly') && (
-                <div className="shf">
-                  <label htmlFor="rec-dow">Weekday</label>
-                  <select
-                    id="rec-dow"
-                    value={dayOfWeek}
-                    onChange={(e) => setDayOfWeek(e.target.value)}
-                  >
-                    {WEEKDAYS.map((w, idx) => (
-                      <option key={w} value={String(idx)}>
-                        {w}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-              )}
-              <div className="shf">
-                <label htmlFor="rec-start">Start</label>
-                <input
-                  id="rec-start"
-                  type="date"
-                  value={startDate}
-                  onChange={(e) => setStartDate(e.target.value)}
-                />
-              </div>
-            </div>
-
+            )}
             <div className="shf">
-              <label htmlFor="rec-note">Note</label>
+              <label htmlFor="rec-start">Start</label>
               <input
-                id="rec-note"
-                value={note}
-                onChange={(e) => setNote(e.target.value)}
-                placeholder="Optional"
+                id="rec-start"
+                type="date"
+                value={startDate}
+                onChange={(e) => setStartDate(e.target.value)}
               />
             </div>
-
-            <button type="button" className="shbtn" onClick={handleSave}>
-              Save
-            </button>
-            {editing && (
-              <button type="button" className="shdan" onClick={() => handleDelete(editing.id)}>
-                Delete
-              </button>
-            )}
           </div>
-        </div>
+
+          <div className="shf">
+            <label htmlFor="rec-note">Note</label>
+            <input
+              id="rec-note"
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              placeholder="Optional"
+            />
+          </div>
+
+          <button type="button" className="shbtn" onClick={handleSave}>
+            Save
+          </button>
+          {editing && (
+            <button type="button" className="shdan" onClick={() => handleDelete(editing.id)}>
+              Delete
+            </button>
+          )}
+        </BottomSheet>
       )}
     </div>
   );
