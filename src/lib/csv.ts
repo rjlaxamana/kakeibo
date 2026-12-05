@@ -68,6 +68,11 @@ export function exportTransactionsToCsv(
   return `\uFEFF${lines.join('\r\n')}`;
 }
 
+export function buildCsvTemplate(format: CsvImportFormat): string {
+  const spec = CSV_FORMAT_SPECS[format];
+  return `\uFEFF${spec.exampleHeader}\r\n${spec.exampleRow}\r\n`;
+}
+
 export async function shareOrDownloadCsv(csvContent: string, filename: string): Promise<boolean> {
   const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
   if (typeof navigator !== 'undefined' && navigator.share && navigator.canShare) {

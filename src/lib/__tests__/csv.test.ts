@@ -1,6 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { db } from '@/db/database';
-import { applyCsvImport, exportTransactionsToCsv, parseTransactionsFromCsv } from '@/lib/csv';
+import {
+  applyCsvImport,
+  buildCsvTemplate,
+  exportTransactionsToCsv,
+  parseTransactionsFromCsv,
+} from '@/lib/csv';
 import { resetTestDatabase } from '@/test/db-helper';
 
 describe('CSV export & import (Standard & Notion formats)', () => {
@@ -101,5 +106,16 @@ describe('CSV export & import (Standard & Notion formats)', () => {
     const notion = parseTransactionsFromCsv(badCsv, [], new Set(), 'notion');
     expect(notion.transactions).toHaveLength(0);
     expect(notion.errors[0]).toContain('Type, Category');
+  });
+
+  it('builds valid downloadable CSV templates for both formats', async () => {
+    const categories = await db.categories.toArray();
+    for (const format of ['standard', 'notion'] as const) {
+      const template = buildCsvTemplate(format);
+      const preview = parseTransactionsFromCsv(template, categories, new Set(), format);
+      expect(preview.errors).toHaveLength(0);
+      expect(preview.transactions).toHaveLength(1);
+      expect(preview.transactions[0]?.amount).toBe(1200);
+    }
   });
 });

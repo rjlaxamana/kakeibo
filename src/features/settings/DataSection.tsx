@@ -4,6 +4,7 @@ import { BottomSheet } from '@/components/BottomSheet';
 import { db } from '@/db/database';
 import {
   applyCsvImport,
+  buildCsvTemplate,
   CSV_FORMAT_SPECS,
   exportTransactionsToCsv,
   parseTransactionsFromCsv,
@@ -40,6 +41,12 @@ export function DataSection() {
     const csv = exportTransactionsToCsv(transactions, categories);
     const shared = await shareOrDownloadCsv(csv, `kakeibo-export-${getTodayLocalDateStr()}.csv`);
     if (shared) showToast(`Exported ${transactions.length} rows`);
+  };
+
+  const handleDownloadTemplate = async () => {
+    const csv = buildCsvTemplate(csvFormat);
+    const shared = await shareOrDownloadCsv(csv, `kakeibo-template-${csvFormat}.csv`);
+    if (shared) showToast('Template downloaded');
   };
 
   const handleCsvFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -135,6 +142,15 @@ export function DataSection() {
             )}
             <div className="fmt-ex">{spec.exampleRow}</div>
           </div>
+
+          <button
+            type="button"
+            className="shgho"
+            style={{ marginTop: 0, marginBottom: 12 }}
+            onClick={handleDownloadTemplate}
+          >
+            Download Template
+          </button>
 
           <div className="shf">
             <label htmlFor="csv-file">File</label>

@@ -263,6 +263,13 @@ body {
   caret-color: var(--accent);
   width: 100%;
   line-height: 1;
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+.ainp::-webkit-outer-spin-button,
+.ainp::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
 }
 .ainp::placeholder {
   color: var(--t3);
