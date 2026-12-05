@@ -564,6 +564,7 @@ body {
 }
 .shf {
   margin-bottom: 10px;
+  min-width: 0;
 }
 .shf label {
   display: block;
@@ -600,7 +601,7 @@ body {
 }
 .shrow {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 10px;
 }
 .shbtn {
@@ -1259,4 +1260,10 @@ body {
   color: var(--t2);
   overflow-x: auto;
   white-space: nowrap;
+}
+.set-empty {
+  padding: 20px 8px;
+  text-align: center;
+  font-size: 12px;
+  color: var(--t2);
 }

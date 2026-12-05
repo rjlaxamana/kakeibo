@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { BottomSheet } from '@/components/BottomSheet';
 import { db } from '@/db/database';
+import { cancelPendingAiRefresh } from '@/lib/ai-analysis';
 import {
   applyCsvImport,
   buildCsvTemplate,
@@ -24,6 +25,7 @@ export function DataSection() {
   const [rawCsvText, setRawCsvText] = useState<string>('');
   const [csvPreview, setCsvPreview] = useState<CsvParsePreview | null>(null);
   const [csvMode, setCsvMode] = useState<'merge' | 'replace'>('merge');
+  const [importing, setImporting] = useState(false);
   const [clearOpen, setClearOpen] = useState(false);
 
   const spec = CSV_FORMAT_SPECS[csvFormat];
@@ -64,16 +66,21 @@ export function DataSection() {
   };
 
   const handleApplyCsv = async () => {
-    if (!csvPreview || csvPreview.transactions.length === 0) return;
-    const res = await applyCsvImport(csvPreview, csvMode);
-    showToast(
-      res.skippedDuplicates > 0
-        ? `Imported ${res.imported} (${res.skippedDuplicates} skipped)`
-        : `Imported ${res.imported} rows`,
-    );
-    setRawCsvText('');
-    setCsvPreview(null);
-    setCsvOpen(false);
+    if (importing || !csvPreview || csvPreview.transactions.length === 0) return;
+    setImporting(true);
+    try {
+      const res = await applyCsvImport(csvPreview, csvMode);
+      showToast(
+        res.skippedDuplicates > 0
+          ? `Imported ${res.imported} (${res.skippedDuplicates} skipped)`
+          : `Imported ${res.imported} rows`,
+      );
+      setRawCsvText('');
+      setCsvPreview(null);
+      setCsvOpen(false);
+    } finally {
+      setImporting(false);
+    }
   };
 
   return (
@@ -196,10 +203,10 @@ export function DataSection() {
           <button
             type="button"
             className="shbtn"
-            disabled={!csvPreview || csvPreview.transactions.length === 0}
+            disabled={importing || !csvPreview || csvPreview.transactions.length === 0}
             onClick={handleApplyCsv}
           >
-            Import
+            {importing ? 'Importing…' : 'Import'}
           </button>
         </BottomSheet>
       )}
@@ -213,6 +220,7 @@ export function DataSection() {
             onClick={async () => {
               await db.transactions.clear();
               await db.dailyAnalysis.clear();
+              cancelPendingAiRefresh();
               showToast('Cleared');
               setClearOpen(false);
             }}

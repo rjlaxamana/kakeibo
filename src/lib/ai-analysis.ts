@@ -12,10 +12,15 @@ import { evaluateAllLimits } from './limits';
 
 export const DEFAULT_AI_PROXY_URL = 'https://kakeibo-ai.reiviennelaxamana.workers.dev';
 
-const PENDING_REFRESH_KEY = 'kakeibo_ai_pending_refresh';
 const PENDING_TTL_MS = 24 * 60 * 60 * 1000;
 
+function getPendingRefreshKey(): string {
+  return `${db.name}_ai_pending_refresh`;
+}
+
 let inFlightAnalysis: Promise<DailyAnalysisRecord | null> | null = null;
+let inFlightForced = false;
+let analysisEpoch = 0;
 let generating = false;
 const loadingListeners = new Set<() => void>();
 
@@ -38,7 +43,7 @@ export function getAiAnalysisLoading(): boolean {
 
 function markPendingRefresh(): void {
   try {
-    localStorage.setItem(PENDING_REFRESH_KEY, String(Date.now()));
+    localStorage.setItem(getPendingRefreshKey(), String(Date.now()));
   } catch {
     // Ignore storage errors in restricted environments
   }
@@ -46,19 +51,24 @@ function markPendingRefresh(): void {
 
 function clearPendingRefresh(): void {
   try {
-    localStorage.removeItem(PENDING_REFRESH_KEY);
+    localStorage.removeItem(getPendingRefreshKey());
   } catch {
     // Ignore storage errors
   }
 }
 
+export function cancelPendingAiRefresh(): void {
+  analysisEpoch++;
+  clearPendingRefresh();
+}
+
 export function hasPendingAiRefresh(): boolean {
   try {
-    const raw = localStorage.getItem(PENDING_REFRESH_KEY);
+    const raw = localStorage.getItem(getPendingRefreshKey());
     if (!raw) return false;
     const ts = Number(raw);
     if (!Number.isFinite(ts) || Date.now() - ts > PENDING_TTL_MS) {
-      localStorage.removeItem(PENDING_REFRESH_KEY);
+      localStorage.removeItem(getPendingRefreshKey());
       return false;
     }
     return true;
@@ -289,10 +299,6 @@ export function ensureTodaysAnalysis(params?: {
   proxyUrl?: string;
   fetchImpl?: typeof fetch;
 }): Promise<DailyAnalysisRecord | null> {
-  if (inFlightAnalysis) {
-    return inFlightAnalysis;
-  }
-
   const {
     force = false,
     todayStr = getTodayLocalDateStr(),
@@ -300,18 +306,24 @@ export function ensureTodaysAnalysis(params?: {
     fetchImpl,
   } = params ?? {};
 
+  if (inFlightAnalysis && (inFlightForced || !force)) {
+    return inFlightAnalysis;
+  }
+
   if (!proxyUrl.trim()) {
     return Promise.resolve(null);
   }
 
   const effectiveForce = force || hasPendingAiRefresh();
+  const runEpoch = analysisEpoch;
   if (effectiveForce) {
     generating = true;
     markPendingRefresh();
     notifyLoadingListeners();
   }
 
-  const run = (async (): Promise<DailyAnalysisRecord | null> => {
+  let run: Promise<DailyAnalysisRecord | null> | null = null;
+  run = (async () => {
     try {
       if (!effectiveForce) {
         const existing = await db.dailyAnalysis.get('current');
@@ -346,6 +358,10 @@ export function ensureTodaysAnalysis(params?: {
         fetchImpl,
       });
 
+      if (runEpoch !== analysisEpoch) {
+        return null;
+      }
+
       // Always overwrite single row id='current' — zero historical logs retained
       await db.dailyAnalysis.put(record);
       clearPendingRefresh();
@@ -356,8 +372,11 @@ export function ensureTodaysAnalysis(params?: {
       }
       throw err;
     } finally {
-      inFlightAnalysis = null;
-      if (generating) {
+      if (inFlightAnalysis === run) {
+        inFlightAnalysis = null;
+        inFlightForced = false;
+      }
+      if (generating && !inFlightAnalysis) {
         generating = false;
         notifyLoadingListeners();
       }
@@ -365,5 +384,6 @@ export function ensureTodaysAnalysis(params?: {
   })();
 
   inFlightAnalysis = run;
+  inFlightForced = effectiveForce;
   return run;
 }

@@ -1,6 +1,7 @@
 import { db } from '@/db/database';
 import { CATEGORY_COLOR_PALETTE } from '@/db/seed';
 import type { CategoryRecord, TransactionRecord, TransactionType } from '@/db/types';
+import { cancelPendingAiRefresh } from './ai-analysis';
 
 export type CsvImportFormat = 'standard' | 'notion';
 
@@ -261,7 +262,8 @@ export function parseTransactionsFromCsv(
     const rawAmount = Number((r[idxAmount] ?? '').replace(/[,¥₱$€£\s]/g, ''));
     const rawType = (r[idxType] ?? '').trim().toLowerCase();
     const catText = (r[idxCategory] ?? '').trim();
-    const currency = (idxCurrency >= 0 ? r[idxCurrency] || 'JPY' : 'JPY').trim().toUpperCase();
+    const rawCurrency = idxCurrency >= 0 ? (r[idxCurrency] ?? '').trim() : '';
+    const currency = (rawCurrency || 'JPY').toUpperCase();
     const note = idxNote >= 0 ? (r[idxNote] ?? '').trim() : '';
     const id = idxId >= 0 && r[idxId]?.trim() ? r[idxId]!.trim() : crypto.randomUUID();
     const nowIso = new Date().toISOString();
@@ -367,6 +369,7 @@ export async function applyCsvImport(
     if (mode === 'replace') {
       await db.transactions.clear();
       await db.dailyAnalysis.clear();
+      cancelPendingAiRefresh();
     }
     if (toSave.length > 0) {
       await db.transactions.bulkPut(toSave);
