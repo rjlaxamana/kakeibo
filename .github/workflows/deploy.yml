@@ -34,7 +34,7 @@ jobs:
         uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
-          publish_branch: gh-pages
+          publish_branch: test
           publish_dir: ./dist
           keep_files: true
           commit_message: 'deploy: main to root'
@@ -43,7 +43,7 @@ jobs:
         uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
-          publish_branch: gh-pages
+          publish_branch: test
           publish_dir: ./dist
           destination_dir: develop
           commit_message: 'deploy: develop to /develop'
