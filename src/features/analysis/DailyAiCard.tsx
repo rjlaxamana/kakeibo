@@ -1,19 +1,19 @@
 import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/db/database';
-import { ensureTodaysAnalysis, getConfiguredGeminiApiKey } from '@/lib/ai-analysis';
+import { ensureTodaysAnalysis, getConfiguredAiProxyUrl } from '@/lib/ai-analysis';
 import { showToast } from '@/lib/toast';
 
 export function DailyAiCard() {
   const analysis = useLiveQuery(() => db.dailyAnalysis.get('current'), []);
   const [loading, setLoading] = useState(false);
-  const hasKey = Boolean(getConfiguredGeminiApiKey());
+  const hasProxy = Boolean(getConfiguredAiProxyUrl());
 
   const handleRefresh = async () => {
     setLoading(true);
     try {
       const updated = await ensureTodaysAnalysis({ force: true });
-      if (!updated) showToast('AI key not configured', 'error');
+      if (!updated) showToast('AI service unavailable', 'error');
     } catch (err) {
       showToast((err as Error).message, 'error');
     } finally {
@@ -21,7 +21,7 @@ export function DailyAiCard() {
     }
   };
 
-  if (!hasKey && !analysis) {
+  if (!hasProxy && !analysis) {
     return null;
   }
 
@@ -36,7 +36,7 @@ export function DailyAiCard() {
         <span className="ai-title">✨ {analysis ? analysis.headline : 'Daily AI'}</span>
         <div className="set-actions">
           {analysis && <span className={`badge ${toneClass}`}>{toneLabel}</span>}
-          {hasKey && (
+          {hasProxy && (
             <button
               type="button"
               className="ico-btn"

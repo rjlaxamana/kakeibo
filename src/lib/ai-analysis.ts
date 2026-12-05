@@ -10,26 +10,11 @@ import type {
 import { DEFAULT_CURRENCY, formatMoney, getTodayLocalDateStr } from './currencies';
 import { evaluateAllLimits } from './limits';
 
-export const GEMINI_MODEL = 'gemini-4-hydrogen';
+export const DEFAULT_AI_PROXY_URL = 'https://kakeibo-ai.reiviennelaxamana.workers.dev';
 
-const AI_SYSTEM_INSTRUCTION = [
-  'You are a supportive, respectful personal finance coach for 家計簿.',
-  'STRICT GUARDRAILS:',
-  '- Always use gentle, suggestive language (e.g., "Consider...", "You might try...", "It could help to...").',
-  '- Never shame, scold, guilt-trip, insult, or judge the user for their spending.',
-  '- Never give harmful, extreme, or unsafe advice (e.g., skipping meals, avoiding medical care, taking high-risk debt, or self-harm).',
-  '- Keep suggestions practical, encouraging, and focused strictly on everyday budgeting habits.',
-].join('\n');
-
-const GEMINI_SAFETY_SETTINGS = [
-  { category: 'HARM_CATEGORY_HARASSMENT', threshold: 'BLOCK_LOW_AND_ABOVE' },
-  { category: 'HARM_CATEGORY_HATE_SPEECH', threshold: 'BLOCK_LOW_AND_ABOVE' },
-  { category: 'HARM_CATEGORY_SEXUALLY_EXPLICIT', threshold: 'BLOCK_LOW_AND_ABOVE' },
-  { category: 'HARM_CATEGORY_DANGEROUS_CONTENT', threshold: 'BLOCK_LOW_AND_ABOVE' },
-];
-
-export function getConfiguredGeminiApiKey(): string {
-  return (import.meta.env.VITE_GEMINI_API_KEY as string | undefined)?.trim() ?? '';
+export function getConfiguredAiProxyUrl(): string {
+  const configured = (import.meta.env.VITE_AI_PROXY_URL as string | undefined)?.trim();
+  return configured || DEFAULT_AI_PROXY_URL;
 }
 
 export interface SpendingSnapshot {
@@ -164,81 +149,44 @@ export function buildSpendingSnapshot(params: {
   };
 }
 
-interface GeminiJsonResponse {
-  headline?: string;
-  shortNotification?: string;
-  summary?: string;
-  highlights?: string[];
-  actionableTips?: string[];
-  tone?: AnalysisTone;
+interface WorkerAnalysisResponse {
+  headline?: unknown;
+  shortNotification?: unknown;
+  summary?: unknown;
+  highlights?: unknown;
+  actionableTips?: unknown;
+  tone?: unknown;
+  error?: unknown;
 }
 
 export async function generateDailyAnalysis(params: {
-  apiKey: string;
-  model: string;
+  proxyUrl: string;
   snapshot: SpendingSnapshot;
   fetchImpl?: typeof fetch;
 }): Promise<DailyAnalysisRecord> {
-  const { apiKey, model, snapshot, fetchImpl = fetch } = params;
-  const trimmedKey = apiKey.trim();
-  if (!trimmedKey) {
-    throw new Error('Gemini API key is required.');
+  const { proxyUrl, snapshot, fetchImpl = fetch } = params;
+  const trimmedUrl = proxyUrl.trim();
+  if (!trimmedUrl) {
+    throw new Error('AI proxy URL is required.');
   }
 
-  const prompt = [
-    `Analyze the user's spending snapshot (amounts are in ${snapshot.baseCurrency}) and offer gentle, supportive habit suggestions.`,
-    `Use suggestive, encouraging phrasing only—never harsh commands or judgment.`,
-    `Return ONLY valid JSON with these exact keys:`,
-    `- "headline": short 4-8 word title for today's check-in`,
-    `- "shortNotification": max 110 characters gentle summary`,
-    `- "summary": 2-3 supportive sentences explaining their current pace, category mix, and cash flow`,
-    `- "highlights": array of 2-4 neutral observations with concrete numbers`,
-    `- "actionableTips": array of 2-3 gentle, suggestive next-24-hour ideas`,
-    `- "tone": one of "on_track" | "caution" | "over_budget"`,
-    ``,
-    `Snapshot JSON:`,
-    JSON.stringify(snapshot),
-  ].join('\n');
-
-  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(trimmedKey)}`;
-
-  const res = await fetchImpl(endpoint, {
+  const res = await fetchImpl(trimmedUrl, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      systemInstruction: { parts: [{ text: AI_SYSTEM_INSTRUCTION }] },
-      safetySettings: GEMINI_SAFETY_SETTINGS,
-      contents: [{ parts: [{ text: prompt }] }],
-      generationConfig: {
-        responseMimeType: 'application/json',
-        temperature: 0.4,
-      },
-    }),
+    body: JSON.stringify({ snapshot }),
   });
 
+  const rawBody: unknown = await res.json().catch(() => ({}));
+  const parsed = (rawBody && typeof rawBody === 'object' ? rawBody : {}) as WorkerAnalysisResponse;
+
   if (!res.ok) {
-    const errText = await res.text().catch(() => '');
-    throw new Error(`Gemini API error (${res.status}): ${errText.slice(0, 140) || res.statusText}`);
+    const errMsg =
+      typeof parsed.error === 'string' && parsed.error.trim()
+        ? parsed.error.trim()
+        : `AI service error (${res.status})`;
+    throw new Error(errMsg);
   }
 
-  const data = (await res.json()) as {
-    candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
-  };
-  const rawText = data.candidates?.[0]?.content?.parts?.[0]?.text ?? '';
-  if (!rawText) {
-    throw new Error('Gemini returned an empty response.');
-  }
-
-  const cleaned = rawText
-    .replace(/^```json\s*/i, '')
-    .replace(/^```\s*/i, '')
-    .replace(/```\s*$/, '')
-    .trim();
-
-  const rawParsed: unknown = JSON.parse(cleaned);
-  const parsed = (
-    rawParsed && typeof rawParsed === 'object' ? rawParsed : {}
-  ) as GeminiJsonResponse;
   const tone: AnalysisTone =
     parsed.tone === 'caution' || parsed.tone === 'over_budget' ? parsed.tone : 'on_track';
 
@@ -275,18 +223,17 @@ export async function generateDailyAnalysis(params: {
 export async function ensureTodaysAnalysis(params?: {
   force?: boolean;
   todayStr?: string;
-  apiKey?: string;
+  proxyUrl?: string;
   fetchImpl?: typeof fetch;
 }): Promise<DailyAnalysisRecord | null> {
   const {
     force = false,
     todayStr = getTodayLocalDateStr(),
-    apiKey = getConfiguredGeminiApiKey(),
+    proxyUrl = getConfiguredAiProxyUrl(),
     fetchImpl,
   } = params ?? {};
 
-  const settings = await getAllSettings();
-  if (!apiKey.trim()) {
+  if (!proxyUrl.trim()) {
     return null;
   }
 
@@ -295,7 +242,8 @@ export async function ensureTodaysAnalysis(params?: {
     return existing;
   }
 
-  const [transactions, categories, limits, recurringRules] = await Promise.all([
+  const [settings, transactions, categories, limits, recurringRules] = await Promise.all([
+    getAllSettings(),
     db.transactions.toArray(),
     db.categories.toArray(),
     db.limits.toArray(),
@@ -312,8 +260,7 @@ export async function ensureTodaysAnalysis(params?: {
   });
 
   const record = await generateDailyAnalysis({
-    apiKey,
-    model: GEMINI_MODEL,
+    proxyUrl,
     snapshot,
     fetchImpl,
   });

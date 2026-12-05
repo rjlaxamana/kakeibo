@@ -3,7 +3,7 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/db/database';
 import type { TransactionRecord, TransactionType } from '@/db/types';
 import { DEFAULT_CURRENCY, formatMoney, getTodayLocalDateStr } from '@/lib/currencies';
-import { getConfiguredGeminiApiKey } from '@/lib/ai-analysis';
+import { getConfiguredAiProxyUrl } from '@/lib/ai-analysis';
 import { checkAndNotifyLimits, evaluateAllLimits } from '@/lib/limits';
 import { showToast } from '@/lib/toast';
 import { EditTransactionSheet } from './EditTransactionSheet';
@@ -112,7 +112,7 @@ export function HomeTab({ onNavigateTab }: HomeTabProps) {
         </div>
       </div>
 
-      {(dailyAnalysis || Boolean(getConfiguredGeminiApiKey())) && (
+      {(dailyAnalysis || Boolean(getConfiguredAiProxyUrl())) && (
         <div className="sbanner" onClick={() => onNavigateTab('analysis')}>
           <span className="sbanner-txt">
             ✨ {dailyAnalysis ? dailyAnalysis.shortNotification : 'Daily AI insight'}

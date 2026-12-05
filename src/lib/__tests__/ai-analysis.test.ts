@@ -3,7 +3,7 @@ import { db } from '@/db/database';
 import { ensureTodaysAnalysis } from '@/lib/ai-analysis';
 import { resetTestDatabase } from '@/test/db-helper';
 
-describe('daily AI analysis (Gemini Free Tier)', () => {
+describe('daily AI analysis (Cloudflare Worker proxy)', () => {
   beforeEach(async () => {
     await resetTestDatabase();
   });
@@ -11,42 +11,28 @@ describe('daily AI analysis (Gemini Free Tier)', () => {
   it('overwrites single dailyAnalysis record across days without storing historical logs', async () => {
     let callCount = 0;
     const fakeFetch = vi.fn().mockImplementation(async (url: string, init?: RequestInit) => {
-      expect(url).toContain('gemini-4-hydrogen');
+      expect(url).toBe('https://kakeibo-ai.example.workers.dev');
       const body = JSON.parse(String(init?.body ?? '{}')) as {
-        systemInstruction?: { parts?: Array<{ text?: string }> };
-        safetySettings?: Array<{ threshold?: string }>;
+        snapshot?: { today?: string; baseCurrency?: string };
       };
-      expect(body.systemInstruction?.parts?.[0]?.text).toContain('STRICT GUARDRAILS');
-      expect(body.safetySettings?.length).toBeGreaterThanOrEqual(4);
+      expect(body.snapshot?.baseCurrency).toBe('JPY');
       callCount++;
       return {
         ok: true,
         json: async () => ({
-          candidates: [
-            {
-              content: {
-                parts: [
-                  {
-                    text: JSON.stringify({
-                      headline: `Day ${callCount} Check-In`,
-                      shortNotification: `Keep dining under ¥1,500 today (day ${callCount}).`,
-                      summary: 'Your spending pace is steady.',
-                      highlights: ['Eating Out is your top category.'],
-                      actionableTips: ['Cook dinner tonight.'],
-                      tone: 'on_track',
-                    }),
-                  },
-                ],
-              },
-            },
-          ],
+          headline: `Day ${callCount} Check-In`,
+          shortNotification: `Consider keeping dining under ¥1,500 today (day ${callCount}).`,
+          summary: 'Your spending pace is steady.',
+          highlights: ['Eating Out is your top category.'],
+          actionableTips: ['You might try cooking dinner tonight.'],
+          tone: 'on_track',
         }),
       };
     }) as unknown as typeof fetch;
 
     const day1 = await ensureTodaysAnalysis({
       todayStr: '2026-12-04',
-      apiKey: 'AIza-free-key',
+      proxyUrl: 'https://kakeibo-ai.example.workers.dev',
       fetchImpl: fakeFetch,
     });
     expect(day1?.headline).toBe('Day 1 Check-In');
@@ -55,7 +41,7 @@ describe('daily AI analysis (Gemini Free Tier)', () => {
     // Same day skips API call
     const day1Cached = await ensureTodaysAnalysis({
       todayStr: '2026-12-04',
-      apiKey: 'AIza-free-key',
+      proxyUrl: 'https://kakeibo-ai.example.workers.dev',
       fetchImpl: fakeFetch,
     });
     expect(day1Cached?.headline).toBe('Day 1 Check-In');
@@ -64,7 +50,7 @@ describe('daily AI analysis (Gemini Free Tier)', () => {
     // Next day overwrites id='current' — still only 1 row in table
     const day2 = await ensureTodaysAnalysis({
       todayStr: '2026-12-05',
-      apiKey: 'AIza-free-key',
+      proxyUrl: 'https://kakeibo-ai.example.workers.dev',
       fetchImpl: fakeFetch,
     });
     expect(day2?.headline).toBe('Day 2 Check-In');
