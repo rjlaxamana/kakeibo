@@ -100,9 +100,10 @@ function NetCashFlowTooltip({
 }) {
   if (!active || !payload || payload.length === 0) return null;
   const val = Number(payload[0]?.value ?? 0);
+  if (!Number.isFinite(val)) return null;
   const isPos = val >= 0;
   return (
-    <div style={{ ...TOOLTIP_STYLE, padding: '8px 10px' }}>
+    <div style={{ ...TOOLTIP_STYLE, padding: '8px 10px', whiteSpace: 'nowrap' }}>
       <div style={{ marginBottom: 4, fontWeight: 600 }}>{label}</div>
       <div style={{ color: isPos ? '#7ec8a0' : '#e07878', fontWeight: 700 }}>
         Net : {isPos ? '+' : ''}
@@ -526,7 +527,11 @@ export function AnalysisTab({ settings }: AnalysisTabProps) {
                         tickLine={false}
                         width={54}
                       />
-                      <Tooltip contentStyle={TOOLTIP_STYLE} formatter={formatTooltipValue} />
+                      <Tooltip
+                        contentStyle={TOOLTIP_STYLE}
+                        itemStyle={TOOLTIP_ITEM_STYLE}
+                        formatter={formatTooltipValue}
+                      />
                       <Bar
                         dataKey="selected"
                         name={selectedCatObj?.name ?? 'Selected'}
