@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { AppShell } from '@/components/layout/AppShell';
 import { db, ensureDatabaseSeeded, getAllSettings, resolveSettingsFromRows } from '@/db/database';
-import { ensureTodaysAnalysis } from '@/lib/ai-analysis';
+import { ensureTodaysAnalysis, hasPendingAiRefresh } from '@/lib/ai-analysis';
 import { sendLocalNotification } from '@/lib/notifications';
 import { processRecurringRules } from '@/lib/recurring';
 
@@ -46,6 +46,19 @@ export function App() {
         // Non-blocking on startup if offline or rate-limited
       }
     })();
+  }, [ready]);
+
+  useEffect(() => {
+    if (!ready) return;
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible' && hasPendingAiRefresh()) {
+        void ensureTodaysAnalysis().catch(() => {
+          // Non-blocking retry on foreground resume
+        });
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+    return () => document.removeEventListener('visibilitychange', onVisibilityChange);
   }, [ready]);
 
   if (!ready) {

@@ -1,24 +1,27 @@
-import { useState } from 'react';
+import { useSyncExternalStore } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '@/db/database';
-import { ensureTodaysAnalysis, getConfiguredAiProxyUrl } from '@/lib/ai-analysis';
+import {
+  ensureTodaysAnalysis,
+  getAiAnalysisLoading,
+  getConfiguredAiProxyUrl,
+  subscribeAiAnalysisLoading,
+} from '@/lib/ai-analysis';
 import { showToast } from '@/lib/toast';
 
 export function DailyAiCard() {
   const analysis = useLiveQuery(() => db.dailyAnalysis.get('current'), []);
-  const [loading, setLoading] = useState(false);
+  const loading = useSyncExternalStore(subscribeAiAnalysisLoading, getAiAnalysisLoading);
   const hasProxy = Boolean(getConfiguredAiProxyUrl());
 
-  const handleRefresh = async () => {
-    setLoading(true);
-    try {
-      const updated = await ensureTodaysAnalysis({ force: true });
-      if (!updated) showToast('AI service unavailable', 'error');
-    } catch (err) {
-      showToast((err as Error).message, 'error');
-    } finally {
-      setLoading(false);
-    }
+  const handleRefresh = () => {
+    void ensureTodaysAnalysis({ force: true })
+      .then((updated) => {
+        if (!updated) showToast('AI service unavailable', 'error');
+      })
+      .catch((err: unknown) => {
+        showToast((err as Error).message, 'error');
+      });
   };
 
   if (!hasProxy && !analysis) {

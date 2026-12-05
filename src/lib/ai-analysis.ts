@@ -12,6 +12,68 @@ import { evaluateAllLimits } from './limits';
 
 export const DEFAULT_AI_PROXY_URL = 'https://kakeibo-ai.reiviennelaxamana.workers.dev';
 
+const PENDING_REFRESH_KEY = 'kakeibo_ai_pending_refresh';
+const PENDING_TTL_MS = 24 * 60 * 60 * 1000;
+
+let inFlightAnalysis: Promise<DailyAnalysisRecord | null> | null = null;
+let generating = false;
+const loadingListeners = new Set<() => void>();
+
+function notifyLoadingListeners(): void {
+  for (const listener of loadingListeners) {
+    listener();
+  }
+}
+
+export function subscribeAiAnalysisLoading(listener: () => void): () => void {
+  loadingListeners.add(listener);
+  return () => {
+    loadingListeners.delete(listener);
+  };
+}
+
+export function getAiAnalysisLoading(): boolean {
+  return generating;
+}
+
+function markPendingRefresh(): void {
+  try {
+    localStorage.setItem(PENDING_REFRESH_KEY, String(Date.now()));
+  } catch {
+    // Ignore storage errors in restricted environments
+  }
+}
+
+function clearPendingRefresh(): void {
+  try {
+    localStorage.removeItem(PENDING_REFRESH_KEY);
+  } catch {
+    // Ignore storage errors
+  }
+}
+
+export function hasPendingAiRefresh(): boolean {
+  try {
+    const raw = localStorage.getItem(PENDING_REFRESH_KEY);
+    if (!raw) return false;
+    const ts = Number(raw);
+    if (!Number.isFinite(ts) || Date.now() - ts > PENDING_TTL_MS) {
+      localStorage.removeItem(PENDING_REFRESH_KEY);
+      return false;
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+class AiHttpError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = 'AiHttpError';
+  }
+}
+
 export function getConfiguredAiProxyUrl(): string {
   const configured = (import.meta.env.VITE_AI_PROXY_URL as string | undefined)?.trim();
   return configured || DEFAULT_AI_PROXY_URL;
@@ -174,6 +236,7 @@ export async function generateDailyAnalysis(params: {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ snapshot }),
+    keepalive: true,
   });
 
   const rawBody: unknown = await res.json().catch(() => ({}));
@@ -184,7 +247,7 @@ export async function generateDailyAnalysis(params: {
       typeof parsed.error === 'string' && parsed.error.trim()
         ? parsed.error.trim()
         : `AI service error (${res.status})`;
-    throw new Error(errMsg);
+    throw new AiHttpError(errMsg);
   }
 
   const tone: AnalysisTone =
@@ -220,12 +283,16 @@ export async function generateDailyAnalysis(params: {
   };
 }
 
-export async function ensureTodaysAnalysis(params?: {
+export function ensureTodaysAnalysis(params?: {
   force?: boolean;
   todayStr?: string;
   proxyUrl?: string;
   fetchImpl?: typeof fetch;
 }): Promise<DailyAnalysisRecord | null> {
+  if (inFlightAnalysis) {
+    return inFlightAnalysis;
+  }
+
   const {
     force = false,
     todayStr = getTodayLocalDateStr(),
@@ -234,38 +301,69 @@ export async function ensureTodaysAnalysis(params?: {
   } = params ?? {};
 
   if (!proxyUrl.trim()) {
-    return null;
+    return Promise.resolve(null);
   }
 
-  const existing = await db.dailyAnalysis.get('current');
-  if (!force && existing && existing.date === todayStr) {
-    return existing;
+  const effectiveForce = force || hasPendingAiRefresh();
+  if (effectiveForce) {
+    generating = true;
+    markPendingRefresh();
+    notifyLoadingListeners();
   }
 
-  const [settings, transactions, categories, limits, recurringRules] = await Promise.all([
-    getAllSettings(),
-    db.transactions.toArray(),
-    db.categories.toArray(),
-    db.limits.toArray(),
-    db.recurringRules.toArray(),
-  ]);
+  const run = (async (): Promise<DailyAnalysisRecord | null> => {
+    try {
+      if (!effectiveForce) {
+        const existing = await db.dailyAnalysis.get('current');
+        if (existing && existing.date === todayStr) {
+          return existing;
+        }
+        generating = true;
+        markPendingRefresh();
+        notifyLoadingListeners();
+      }
 
-  const snapshot = buildSpendingSnapshot({
-    transactions,
-    categories,
-    limits,
-    recurringRules,
-    currency: settings.currency,
-    todayStr,
-  });
+      const [settings, transactions, categories, limits, recurringRules] = await Promise.all([
+        getAllSettings(),
+        db.transactions.toArray(),
+        db.categories.toArray(),
+        db.limits.toArray(),
+        db.recurringRules.toArray(),
+      ]);
 
-  const record = await generateDailyAnalysis({
-    proxyUrl,
-    snapshot,
-    fetchImpl,
-  });
+      const snapshot = buildSpendingSnapshot({
+        transactions,
+        categories,
+        limits,
+        recurringRules,
+        currency: settings.currency,
+        todayStr,
+      });
 
-  // Always overwrite single row id='current' — zero historical logs retained
-  await db.dailyAnalysis.put(record);
-  return record;
+      const record = await generateDailyAnalysis({
+        proxyUrl,
+        snapshot,
+        fetchImpl,
+      });
+
+      // Always overwrite single row id='current' — zero historical logs retained
+      await db.dailyAnalysis.put(record);
+      clearPendingRefresh();
+      return record;
+    } catch (err) {
+      if (err instanceof AiHttpError) {
+        clearPendingRefresh();
+      }
+      throw err;
+    } finally {
+      inFlightAnalysis = null;
+      if (generating) {
+        generating = false;
+        notifyLoadingListeners();
+      }
+    }
+  })();
+
+  inFlightAnalysis = run;
+  return run;
 }
