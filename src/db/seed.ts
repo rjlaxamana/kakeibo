@@ -95,6 +95,9 @@ export const DEFAULT_SETTINGS: AppSettings = {
     recurringAutoLog: true,
   },
   theme: 'system',
+  chartRange: {
+    mode: 'current_year',
+  },
 };
 
 export const CATEGORY_COLOR_PALETTE = [

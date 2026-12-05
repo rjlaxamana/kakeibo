@@ -2,6 +2,7 @@ import { setSetting } from '@/db/database';
 import type { AppSettings, ThemeMode } from '@/db/types';
 import { AiNotificationsSection } from './AiNotificationsSection';
 import { CategoriesSection } from './CategoriesSection';
+import { ChartRangeSection } from './ChartRangeSection';
 import { DataSection } from './DataSection';
 import { LimitsSection } from './LimitsSection';
 import { RecurringSection } from './RecurringSection';
@@ -21,6 +22,7 @@ export function SettingsTab({ settings }: SettingsTabProps) {
         <LimitsSection />
         <CategoriesSection />
         <RecurringSection />
+        <ChartRangeSection settings={settings} />
         <AiNotificationsSection settings={settings} />
         <DataSection />
 

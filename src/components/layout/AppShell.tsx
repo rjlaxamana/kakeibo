@@ -50,7 +50,7 @@ export function AppShell({ settings }: AppShellProps) {
     <>
       <div className="scr">
         {activeTab === 'home' && <HomeTab onNavigateTab={setActiveTab} />}
-        {activeTab === 'analysis' && <AnalysisTab />}
+        {activeTab === 'analysis' && <AnalysisTab settings={settings} />}
         {activeTab === 'settings' && <SettingsTab settings={settings} />}
       </div>
 

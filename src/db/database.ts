@@ -3,6 +3,7 @@ import { DEFAULT_EXPENSE_CATEGORIES, DEFAULT_INCOME_CATEGORIES, DEFAULT_SETTINGS
 import type {
   AppSettings,
   CategoryRecord,
+  ChartRangeSetting,
   DailyAnalysisRecord,
   LimitRecord,
   NotificationOptions,
@@ -99,6 +100,7 @@ export function resolveSettingsFromRows(rows: SettingRecord[] | undefined): AppS
   if (!rows) return DEFAULT_SETTINGS;
   const map = new Map(rows.map((r) => [r.key, r.value]));
   const rawNotif = map.get('notifications') as Partial<NotificationOptions> | undefined;
+  const rawChartRange = map.get('chartRange') as Partial<ChartRangeSetting> | undefined;
   return {
     currency: (map.get('currency') as string) ?? DEFAULT_SETTINGS.currency,
     notifications: {
@@ -106,6 +108,10 @@ export function resolveSettingsFromRows(rows: SettingRecord[] | undefined): AppS
       ...(rawNotif ?? {}),
     },
     theme: (map.get('theme') as AppSettings['theme']) ?? DEFAULT_SETTINGS.theme,
+    chartRange: {
+      ...DEFAULT_SETTINGS.chartRange,
+      ...(rawChartRange ?? {}),
+    },
   };
 }
 

@@ -7,6 +7,14 @@ export type RecurringFrequency = 'monthly' | 'weekly' | 'biweekly' | 'yearly';
 
 export type ThemeMode = 'dark' | 'light' | 'system';
 
+export type ChartRangeMode = 'current_year' | 'all_time' | 'custom';
+
+export interface ChartRangeSetting {
+  mode: ChartRangeMode;
+  startMonth?: string; // YYYY-MM
+  endMonth?: string; // YYYY-MM
+}
+
 export interface TransactionRecord {
   id: string;
   type: TransactionType;
@@ -91,4 +99,5 @@ export interface AppSettings {
   currency: string;
   notifications: NotificationOptions;
   theme: ThemeMode;
+  chartRange: ChartRangeSetting;
 }

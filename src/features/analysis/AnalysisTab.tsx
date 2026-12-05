@@ -16,7 +16,8 @@ import {
   YAxis,
 } from 'recharts';
 import { db } from '@/db/database';
-import type { CategoryRecord, TransactionRecord, TransactionType } from '@/db/types';
+import type { AppSettings, CategoryRecord, TransactionRecord, TransactionType } from '@/db/types';
+import { filterMonthsByChartRange } from '@/lib/chart-range';
 import { formatMoney } from '@/lib/currencies';
 import { DailyAiCard } from './DailyAiCard';
 
@@ -84,7 +85,11 @@ const TOOLTIP_STYLE = {
   color: '#e4e4ea',
 };
 
-export function AnalysisTab() {
+interface AnalysisTabProps {
+  settings: AppSettings;
+}
+
+export function AnalysisTab({ settings }: AnalysisTabProps) {
   const [view, setView] = useState<'month' | 'category'>('month');
   const [selectedMonth, setSelectedMonth] = useState<string>('');
   const [catType, setCatType] = useState<TransactionType>('expense');
@@ -122,8 +127,13 @@ export function AnalysisTab() {
     [transactions, catMap],
   );
 
+  const chartMonths = useMemo(
+    () => filterMonthsByChartRange(months, settings.chartRange),
+    [months, settings.chartRange],
+  );
+
   const monthlySeries = useMemo(() => {
-    return months.slice(-12).map((ym) => {
+    return chartMonths.map((ym) => {
       let income = 0;
       let expense = 0;
       for (const tx of transactions) {
@@ -139,7 +149,7 @@ export function AnalysisTab() {
         net: Math.round(income - expense),
       };
     });
-  }, [months, transactions]);
+  }, [chartMonths, transactions]);
 
   const filteredCatsForType = useMemo(
     () => categories.filter((c) => c.type === catType),
@@ -267,26 +277,35 @@ export function AnalysisTab() {
               <div className="achart-wrap">
                 <div className="achart-title">Income vs Expense</div>
                 <div className="achart-box">
-                  <ResponsiveContainer width="100%" height={210}>
-                    <BarChart data={monthlySeries}>
-                      <CartesianGrid vertical={false} stroke="#222228" />
-                      <XAxis
-                        dataKey="month"
-                        tick={{ fill: '#72728a', fontSize: 10 }}
-                        axisLine={false}
-                        tickLine={false}
-                      />
-                      <YAxis
-                        tick={{ fill: '#72728a', fontSize: 10 }}
-                        axisLine={false}
-                        tickLine={false}
-                        width={44}
-                      />
-                      <Tooltip contentStyle={TOOLTIP_STYLE} />
-                      <Bar dataKey="income" name="Income" fill="#7ec8a0" radius={[4, 4, 0, 0]} />
-                      <Bar dataKey="expense" name="Expense" fill="#e07878" radius={[4, 4, 0, 0]} />
-                    </BarChart>
-                  </ResponsiveContainer>
+                  {monthlySeries.length === 0 ? (
+                    <div className="set-empty">No entries in selected period</div>
+                  ) : (
+                    <ResponsiveContainer width="100%" height={210}>
+                      <BarChart data={monthlySeries}>
+                        <CartesianGrid vertical={false} stroke="#222228" />
+                        <XAxis
+                          dataKey="month"
+                          tick={{ fill: '#72728a', fontSize: 10 }}
+                          axisLine={false}
+                          tickLine={false}
+                        />
+                        <YAxis
+                          tick={{ fill: '#72728a', fontSize: 10 }}
+                          axisLine={false}
+                          tickLine={false}
+                          width={44}
+                        />
+                        <Tooltip contentStyle={TOOLTIP_STYLE} />
+                        <Bar dataKey="income" name="Income" fill="#7ec8a0" radius={[4, 4, 0, 0]} />
+                        <Bar
+                          dataKey="expense"
+                          name="Expense"
+                          fill="#e07878"
+                          radius={[4, 4, 0, 0]}
+                        />
+                      </BarChart>
+                    </ResponsiveContainer>
+                  )}
                 </div>
               </div>
 
@@ -294,38 +313,42 @@ export function AnalysisTab() {
               <div className="achart-wrap">
                 <div className="achart-title">Net Cash Flow</div>
                 <div className="achart-box">
-                  <ResponsiveContainer width="100%" height={200}>
-                    <ComposedChart data={monthlySeries}>
-                      <CartesianGrid vertical={false} stroke="#222228" />
-                      <XAxis
-                        dataKey="month"
-                        tick={{ fill: '#72728a', fontSize: 10 }}
-                        axisLine={false}
-                        tickLine={false}
-                      />
-                      <YAxis
-                        tick={{ fill: '#72728a', fontSize: 10 }}
-                        axisLine={false}
-                        tickLine={false}
-                        width={44}
-                      />
-                      <ReferenceLine y={0} stroke="#38383f" />
-                      <Tooltip contentStyle={TOOLTIP_STYLE} />
-                      <Bar dataKey="net" name="Net" radius={[4, 4, 0, 0]}>
-                        {monthlySeries.map((entry) => (
-                          <Cell key={entry.ym} fill={entry.net >= 0 ? '#7ec8a0' : '#e07878'} />
-                        ))}
-                      </Bar>
-                      <Line
-                        type="monotone"
-                        dataKey="net"
-                        tooltipType="none"
-                        stroke="#e4e4ea"
-                        strokeWidth={2}
-                        dot={{ r: 3 }}
-                      />
-                    </ComposedChart>
-                  </ResponsiveContainer>
+                  {monthlySeries.length === 0 ? (
+                    <div className="set-empty">No entries in selected period</div>
+                  ) : (
+                    <ResponsiveContainer width="100%" height={200}>
+                      <ComposedChart data={monthlySeries}>
+                        <CartesianGrid vertical={false} stroke="#222228" />
+                        <XAxis
+                          dataKey="month"
+                          tick={{ fill: '#72728a', fontSize: 10 }}
+                          axisLine={false}
+                          tickLine={false}
+                        />
+                        <YAxis
+                          tick={{ fill: '#72728a', fontSize: 10 }}
+                          axisLine={false}
+                          tickLine={false}
+                          width={44}
+                        />
+                        <ReferenceLine y={0} stroke="#38383f" />
+                        <Tooltip contentStyle={TOOLTIP_STYLE} />
+                        <Bar dataKey="net" name="Net" radius={[4, 4, 0, 0]}>
+                          {monthlySeries.map((entry) => (
+                            <Cell key={entry.ym} fill={entry.net >= 0 ? '#7ec8a0' : '#e07878'} />
+                          ))}
+                        </Bar>
+                        <Line
+                          type="monotone"
+                          dataKey="net"
+                          tooltipType="none"
+                          stroke="#e4e4ea"
+                          strokeWidth={2}
+                          dot={{ r: 3 }}
+                        />
+                      </ComposedChart>
+                    </ResponsiveContainer>
+                  )}
                 </div>
               </div>
 
