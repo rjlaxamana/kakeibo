@@ -1,3 +1,12 @@
-# ASDD Specification files (Keep local to avoid context sharing/clutter)
-SPECS.md
+# ASDD / local files
 GEMINI.md
+
+# Dependencies & build output
+node_modules/
+dist/
+.vite/
+coverage/
+
+# OS & editor files
+.DS_Store
+*.local

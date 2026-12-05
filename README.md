@@ -1,21 +1,35 @@
-# 家計簿+ (kakeibo+)
+# 家計簿 (kakeibo) v2.0
 
-A mobile-first personal finance web app for tracking expenses and income in JPY and PHP, synced to a Notion database via a Cloudflare Worker proxy. Built for a Filipino master's student based in Japan managing dual-currency finances. Installable as a PWA, hosted on GitHub Pages.
+A local-first, iOS-installable PWA personal finance app built with React, TypeScript, Vite, Dexie.js (IndexedDB), Recharts, and Google Gemini Free Tier (`gemini-4-hydrogen`).
+
+Designed to run 100% on free-tier infrastructure (\$0/month): hosted on GitHub Pages, stored locally on your device, with zero paid services.
+
+## Live URLs (GitHub Pages)
+
+- **Production (`main`)**: `https://rjlaxamana.github.io/kakeibo/`
+- **Staging (`develop`)**: `https://rjlaxamana.github.io/kakeibo/develop/`
 
 ## Features
-- **Transaction Logging**: Log expenses or income with an amount, currency (JPY/PHP), category/source pill, optional note, and timestamp.
-- **Recent Transactions List**: Displays the 20 most recent transactions. Clicking any transaction allows the user to edit or delete any transaction details and syncs it with Notion.
-- **Analysis**: Visual financial analysis by Month & by Category over historical Notion data. Includes horizontal progress bars, bar charts, line charts, and donut charts.
-- **Accounts Management**: Track bank, credit card, and cash/wallet accounts. Displays net balance and available credit.
-- **Notion Sync**: Backend uses Notion Databases and is synced via a Cloudflare Worker CORS proxy. 
 
-## Technical Stack
-- **Frontend**: Vanilla HTML5, CSS3, ES2020+ JavaScript (No frameworks).
-- **Backend**: Notion API (Transactions and Accounts databases) and Cloudflare Worker CORS proxy.
-- **Local Storage**: Data persists in `localStorage` for offline fallback.
+- **Local-First Database (IndexedDB)**: Instant, offline-capable logging for expenses and income in JPY (`¥`), with CSV export and CSV import.
+- **Customizable Categories**: Add, edit (retroactively updates all history), and delete Expense & Income categories (with warning before removing category data).
+- **Fixed Income & Expenses**: Configure recurring bills, rent, salary, or scholarships (monthly, weekly, biweekly, yearly) to auto-log on schedule.
+- **Usage Limits & Notification Options**: Set overall (daily/weekly/monthly) and per-category spending limits with customizable warning thresholds and granular notification toggles in Settings.
+- **Daily AI Spending Coach**: Powered by **Google Gemini 4 Hydrogen** (`gemini-4-hydrogen`) free tier via a hardened Cloudflare Worker (`kakeibo-ai`, 100 requests/day limit, strict origin check, server-side `GEMINI_API_KEY` secret, and supportive safety guardrails). Overwrites a single daily record each day (zero historical AI logs stored).
+- **Analysis Tab**: Preserves all v1 **By Month** and **By Category** charts (KPI cards, category progress bars, income vs. expense, green/red net cash flow, all-time & monthly donuts, and category stacked bars).
 
-## Setup
-1. Create a Notion Internal Integration and two databases (Transactions and Accounts) with the required schemas.
-2. Open the app and navigate to **Settings** (⚙ icon).
-3. Input the **API Key**, **Transactions Database ID**, and **Accounts Database ID**.
-4. Click **Test Connection** to verify setup.
+## Installing on iPhone (Free, No App Store)
+
+1. Open the deployed GitHub Pages URL in **iPhone Safari**.
+2. Tap **Share** → **Add to Home Screen** → **Add**.
+3. Launch **家計簿** from your Home Screen (runs full-screen, offline, and supports iOS local notifications on iOS 16.4+).
+
+## Development & CI
+
+```bash
+npm install
+npm run dev      # Start local dev server
+npm run ci       # Typecheck, ESLint, Prettier, Vitest, and Vite build
+```
+
+> The original v1 vanilla HTML/JS + Notion-sync app is preserved on the `legacy/v1` branch.
