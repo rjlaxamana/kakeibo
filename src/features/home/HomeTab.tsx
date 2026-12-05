@@ -115,7 +115,7 @@ export function HomeTab({ onNavigateTab }: HomeTabProps) {
       {(dailyAnalysis || Boolean(getConfiguredAiProxyUrl())) && (
         <div className="sbanner" onClick={() => onNavigateTab('analysis')}>
           <span className="sbanner-txt">
-            ✨ {dailyAnalysis ? dailyAnalysis.shortNotification : 'Daily AI insight'}
+            ✨ {dailyAnalysis ? dailyAnalysis.headline : 'AI Analysis'}
           </span>
           <span>→</span>
         </div>

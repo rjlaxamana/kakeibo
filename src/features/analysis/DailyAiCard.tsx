@@ -33,7 +33,7 @@ export function DailyAiCard() {
   return (
     <div className="ai-card">
       <div className="ai-head">
-        <span className="ai-title">✨ {analysis ? analysis.headline : 'Daily AI'}</span>
+        <span className="set-title">✨ AI Analysis</span>
         <div className="set-actions">
           {analysis && <span className={`badge ${toneClass}`}>{toneLabel}</span>}
           {hasProxy && (
@@ -42,7 +42,7 @@ export function DailyAiCard() {
               className="ico-btn"
               onClick={handleRefresh}
               disabled={loading}
-              aria-label="Refresh AI"
+              aria-label="Refresh AI Analysis"
             >
               {loading ? '…' : '↺'}
             </button>
@@ -52,6 +52,9 @@ export function DailyAiCard() {
 
       {analysis ? (
         <>
+          <div className="ai-title" style={{ marginTop: 8 }}>
+            {analysis.headline}
+          </div>
           <div className="ai-body">{analysis.summary}</div>
           {analysis.highlights.length > 0 && (
             <ul className="ai-list">

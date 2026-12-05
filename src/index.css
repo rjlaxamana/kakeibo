@@ -75,8 +75,9 @@ body {
 .scr {
   position: fixed;
   top: 0;
-  left: 50%;
-  transform: translateX(-50%);
+  left: 0;
+  right: 0;
+  margin: 0 auto;
   width: 100%;
   max-width: 430px;
   bottom: var(--th);
@@ -94,8 +95,9 @@ body {
 .tabs {
   position: fixed;
   bottom: 0;
-  left: 50%;
-  transform: translateX(-50%);
+  left: 0;
+  right: 0;
+  margin: 0 auto;
   width: 100%;
   max-width: 430px;
   height: calc(var(--th) + env(safe-area-inset-bottom, 0px));
