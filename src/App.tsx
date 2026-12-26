@@ -2,19 +2,24 @@ import { useEffect, useRef, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { AppShell } from '@/components/layout/AppShell';
 import { db, ensureDatabaseSeeded, getAllSettings, resolveSettingsFromRows } from '@/db/database';
+import { flushBackupSnapshot } from '@/db/persistence';
 import { ensureTodaysAnalysis, hasPendingAiRefresh } from '@/lib/ai-analysis';
 import { sendLocalNotification } from '@/lib/notifications';
 import { processRecurringRules } from '@/lib/recurring';
 
 export function App() {
   const [ready, setReady] = useState(false);
+  const [seedSucceeded, setSeedSucceeded] = useState(false);
   const startupRan = useRef(false);
 
   const settingsRows = useLiveQuery(() => db.settings.toArray(), []);
 
   useEffect(() => {
     void ensureDatabaseSeeded()
-      .then(() => setReady(true))
+      .then(() => {
+        setSeedSucceeded(true);
+        setReady(true);
+      })
       .catch(() => setReady(true));
   }, []);
 
@@ -51,15 +56,30 @@ export function App() {
   useEffect(() => {
     if (!ready) return;
     const onVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') {
+        if (seedSucceeded) {
+          void flushBackupSnapshot(db);
+        }
+        return;
+      }
       if (document.visibilityState === 'visible' && hasPendingAiRefresh()) {
         void ensureTodaysAnalysis().catch(() => {
           // Non-blocking retry on foreground resume
         });
       }
     };
+    const onPageHide = () => {
+      if (seedSucceeded) {
+        void flushBackupSnapshot(db);
+      }
+    };
     document.addEventListener('visibilitychange', onVisibilityChange);
-    return () => document.removeEventListener('visibilitychange', onVisibilityChange);
-  }, [ready]);
+    window.addEventListener('pagehide', onPageHide);
+    return () => {
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+      window.removeEventListener('pagehide', onPageHide);
+    };
+  }, [ready, seedSucceeded]);
 
   if (!ready) {
     return (

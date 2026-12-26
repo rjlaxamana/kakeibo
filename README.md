@@ -11,12 +11,19 @@ Designed to run 100% on free-tier infrastructure (\$0/month): hosted on GitHub P
 
 ## Features
 
-- **Local-First Database (IndexedDB)**: Instant, offline-capable logging for expenses and income in JPY (`¥`), with CSV export and CSV import.
+- **Local-First Database (IndexedDB)**: Instant, offline-capable logging for expenses and income in JPY (`¥`), automatically mirrored across local browser storage (`localStorage`, OPFS, and Cache Storage) for resilience across updates, with CSV export and CSV import.
+- **Past Transactions Calendar**: Home shows the 5 most recent entries with a **Show past transactions →** full-page monthly calendar to inspect, add, edit, or delete transactions for any date.
 - **Customizable Categories**: Add, edit (retroactively updates all history), and delete Expense & Income categories (with warning before removing category data).
 - **Fixed Income & Expenses**: Configure recurring bills, rent, salary, or scholarships (monthly, weekly, biweekly, yearly) to auto-log on schedule.
 - **Usage Limits & Notification Options**: Set overall (daily/weekly/monthly) and per-category spending limits with customizable warning thresholds and granular notification toggles in Settings.
 - **Daily AI Spending Coach**: Powered by **Google Gemini 4 Hydrogen** (`gemini-4-hydrogen`) free tier via a hardened Cloudflare Worker (`kakeibo-ai`, 100 requests/day limit, strict origin check, server-side `GEMINI_API_KEY` secret, and supportive safety guardrails). Overwrites a single daily record each day (zero historical AI logs stored).
 - **Analysis Tab**: Preserves all v1 **By Month** and **By Category** charts (KPI cards, category progress bars, income vs. expense, green/red net cash flow, all-time & monthly donuts, and category stacked bars).
+
+## Data Backup
+
+All data is stored locally on your device. Although Kakeibo automatically mirrors data across IndexedDB, `localStorage`, OPFS, and Cache Storage to survive updates and redeploys, browser/OS actions (such as deleting and re-adding the iOS Home Screen PWA, clearing Safari Website Data, or switching devices) can still wipe local storage.
+
+**It is recommended to back up your data before each update** via **Settings → Data → Export CSV**.
 
 ## Installing on iPhone (Free, No App Store)
 

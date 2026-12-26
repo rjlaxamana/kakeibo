@@ -1,18 +1,20 @@
 import { useEffect, useState } from 'react';
 import type { AppSettings } from '@/db/types';
 import { AnalysisTab } from '@/features/analysis/AnalysisTab';
+import { TransactionsCalendarPage } from '@/features/calendar/TransactionsCalendarPage';
 import { HomeTab } from '@/features/home/HomeTab';
 import { SettingsTab } from '@/features/settings/SettingsTab';
 import { subscribeToast, type ToastMessage } from '@/lib/toast';
 
 export type AppTabId = 'home' | 'analysis' | 'settings';
+type AppViewId = AppTabId | 'calendar';
 
 interface AppShellProps {
   settings: AppSettings;
 }
 
 export function AppShell({ settings }: AppShellProps) {
-  const [activeTab, setActiveTab] = useState<AppTabId>('home');
+  const [activeView, setActiveView] = useState<AppViewId>('home');
   const [toast, setToast] = useState<ToastMessage | null>(null);
 
   useEffect(() => {
@@ -46,48 +48,62 @@ export function AppShell({ settings }: AppShellProps) {
     };
   }, []);
 
+  const isFullPage = activeView === 'calendar';
+
   return (
     <>
-      <div className="scr">
-        {activeTab === 'home' && <HomeTab onNavigateTab={setActiveTab} />}
-        {activeTab === 'analysis' && <AnalysisTab settings={settings} />}
-        {activeTab === 'settings' && <SettingsTab settings={settings} />}
+      <div className={`scr${isFullPage ? ' full' : ''}`}>
+        {activeView === 'home' && (
+          <HomeTab
+            onNavigateTab={setActiveView}
+            onOpenPastTransactions={() => setActiveView('calendar')}
+          />
+        )}
+        {activeView === 'calendar' && (
+          <TransactionsCalendarPage onBack={() => setActiveView('home')} />
+        )}
+        {activeView === 'analysis' && <AnalysisTab settings={settings} />}
+        {activeView === 'settings' && <SettingsTab settings={settings} />}
       </div>
 
-      <div className="tabs" role="tablist">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === 'home'}
-          className={`tb${activeTab === 'home' ? ' on' : ''}`}
-          onClick={() => setActiveTab('home')}
-        >
-          <div className="ti">🏠</div>
-          <div className="tl">Home</div>
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === 'analysis'}
-          className={`tb${activeTab === 'analysis' ? ' on' : ''}`}
-          onClick={() => setActiveTab('analysis')}
-        >
-          <div className="ti">📊</div>
-          <div className="tl">Analysis</div>
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={activeTab === 'settings'}
-          className={`tb${activeTab === 'settings' ? ' on' : ''}`}
-          onClick={() => setActiveTab('settings')}
-        >
-          <div className="ti">⚙️</div>
-          <div className="tl">Settings</div>
-        </button>
-      </div>
+      {!isFullPage && (
+        <div className="tabs" role="tablist">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeView === 'home'}
+            className={`tb${activeView === 'home' ? ' on' : ''}`}
+            onClick={() => setActiveView('home')}
+          >
+            <div className="ti">🏠</div>
+            <div className="tl">Home</div>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeView === 'analysis'}
+            className={`tb${activeView === 'analysis' ? ' on' : ''}`}
+            onClick={() => setActiveView('analysis')}
+          >
+            <div className="ti">📊</div>
+            <div className="tl">Analysis</div>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeView === 'settings'}
+            className={`tb${activeView === 'settings' ? ' on' : ''}`}
+            onClick={() => setActiveView('settings')}
+          >
+            <div className="ti">⚙️</div>
+            <div className="tl">Settings</div>
+          </button>
+        </div>
+      )}
 
-      <div className={`toast${toast ? ' on' : ''}${toast?.kind === 'error' ? ' err' : ''}`}>
+      <div
+        className={`toast${toast ? ' on' : ''}${toast?.kind === 'error' ? ' err' : ''}${isFullPage ? ' full' : ''}`}
+      >
         {toast?.text}
       </div>
     </>

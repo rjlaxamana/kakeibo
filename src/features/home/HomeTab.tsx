@@ -10,9 +10,10 @@ import { EditTransactionSheet } from './EditTransactionSheet';
 
 interface HomeTabProps {
   onNavigateTab: (tab: 'home' | 'analysis' | 'settings') => void;
+  onOpenPastTransactions: () => void;
 }
 
-export function HomeTab({ onNavigateTab }: HomeTabProps) {
+export function HomeTab({ onNavigateTab, onOpenPastTransactions }: HomeTabProps) {
   const [type, setType] = useState<TransactionType>('expense');
   const [amount, setAmount] = useState('');
   const [selectedCatId, setSelectedCatId] = useState<string>('');
@@ -39,7 +40,7 @@ export function HomeTab({ onNavigateTab }: HomeTabProps) {
     () =>
       [...allTransactions]
         .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt))
-        .slice(0, 20),
+        .slice(0, 5),
     [allTransactions],
   );
 
@@ -256,6 +257,13 @@ export function HomeTab({ onNavigateTab }: HomeTabProps) {
             );
           })
         )}
+
+        <button type="button" className="past-tx-btn" onClick={onOpenPastTransactions}>
+          <span>Show past transactions</span>
+          <span className="past-tx-arrow" aria-hidden="true">
+            →
+          </span>
+        </button>
       </div>
 
       {editingTx && (

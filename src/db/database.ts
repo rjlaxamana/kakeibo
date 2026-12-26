@@ -1,4 +1,10 @@
 import Dexie, { type Table } from 'dexie';
+import {
+  areBackupHooksSuspended,
+  scheduleBackupSnapshot,
+  tryAutoRecoverFromLocalBackup,
+  withBackupHooksSuspended,
+} from './persistence';
 import { DEFAULT_EXPENSE_CATEGORIES, DEFAULT_INCOME_CATEGORIES, DEFAULT_SETTINGS } from './seed';
 import type {
   AppSettings,
@@ -31,6 +37,26 @@ export class KakeiboDB extends Dexie {
       dailyAnalysis: 'id',
       settings: 'key',
     });
+
+    const scheduleIfActive = () => {
+      if (!areBackupHooksSuspended()) {
+        scheduleBackupSnapshot(this);
+      }
+    };
+
+    const persistedTables = [
+      this.transactions,
+      this.categories,
+      this.recurringRules,
+      this.limits,
+      this.settings,
+    ];
+
+    for (const table of persistedTables) {
+      table.hook('creating', scheduleIfActive);
+      table.hook('updating', scheduleIfActive);
+      table.hook('deleting', scheduleIfActive);
+    }
   }
 }
 
@@ -48,21 +74,28 @@ let initPromise: Promise<void> | null = null;
 export async function ensureDatabaseSeeded(): Promise<void> {
   if (!initPromise) {
     initPromise = (async () => {
-      const catCount = await db.categories.count();
-      if (catCount === 0) {
-        await db.categories.bulkPut([...DEFAULT_EXPENSE_CATEGORIES, ...DEFAULT_INCOME_CATEGORIES]);
-      }
+      await tryAutoRecoverFromLocalBackup(db);
 
-      const existingKeys = new Set((await db.settings.toArray()).map((s) => s.key));
-      const toInsert: SettingRecord[] = [];
-      (Object.keys(DEFAULT_SETTINGS) as (keyof AppSettings)[]).forEach((key) => {
-        if (!existingKeys.has(key)) {
-          toInsert.push({ key, value: DEFAULT_SETTINGS[key] });
+      await withBackupHooksSuspended(async () => {
+        const catCount = await db.categories.count();
+        if (catCount === 0) {
+          await db.categories.bulkPut([
+            ...DEFAULT_EXPENSE_CATEGORIES,
+            ...DEFAULT_INCOME_CATEGORIES,
+          ]);
+        }
+
+        const existingKeys = new Set((await db.settings.toArray()).map((s) => s.key));
+        const toInsert: SettingRecord[] = [];
+        (Object.keys(DEFAULT_SETTINGS) as (keyof AppSettings)[]).forEach((key) => {
+          if (!existingKeys.has(key)) {
+            toInsert.push({ key, value: DEFAULT_SETTINGS[key] });
+          }
+        });
+        if (toInsert.length > 0) {
+          await db.settings.bulkPut(toInsert);
         }
       });
-      if (toInsert.length > 0) {
-        await db.settings.bulkPut(toInsert);
-      }
 
       if (typeof navigator !== 'undefined' && navigator.storage?.persist) {
         try {
