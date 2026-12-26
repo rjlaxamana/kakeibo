@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { BottomSheet } from '@/components/BottomSheet';
 import { db } from '@/db/database';
+import { flushBackupSnapshot } from '@/db/persistence';
 import { cancelPendingAiRefresh } from '@/lib/ai-analysis';
 import {
   applyCsvImport,
@@ -220,6 +221,7 @@ export function DataSection() {
             onClick={async () => {
               await db.transactions.clear();
               await db.dailyAnalysis.clear();
+              await flushBackupSnapshot(db, true);
               cancelPendingAiRefresh();
               showToast('Cleared');
               setClearOpen(false);

@@ -10,6 +10,7 @@ export default defineConfig({
     VitePWA({
       registerType: 'autoUpdate',
       manifest: {
+        id: './',
         name: '家計簿',
         short_name: '家計簿',
         description: 'Local-first personal finance tracker with daily AI insights',

@@ -1,4 +1,5 @@
 import { db } from '@/db/database';
+import { flushBackupSnapshot } from '@/db/persistence';
 import { CATEGORY_COLOR_PALETTE } from '@/db/seed';
 import type { CategoryRecord, TransactionRecord, TransactionType } from '@/db/types';
 import { cancelPendingAiRefresh } from './ai-analysis';
@@ -375,6 +376,8 @@ export async function applyCsvImport(
       await db.transactions.bulkPut(toSave);
     }
   });
+
+  await flushBackupSnapshot(db, true);
 
   return {
     imported: toSave.length,
